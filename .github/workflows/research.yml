@@ -1,0 +1,25 @@
+name: research
+# Manual benchmarks of candidate tools on the real runner (results in the bench artifact, summarised in docs/RESEARCH.md)
+on:
+  workflow_dispatch:
+    inputs:
+      slug: { description: job whose assets to use, default: gymbans-v2 }
+env:
+  JOB_DIR: ${{ github.workspace }}/jobs/${{ inputs.slug }}
+  MODELS_DIR: /home/runner/models
+  PYTHONUNBUFFERED: '1'
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with: { models: 'true' }
+      - name: fetch job assets
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash scripts/fetch_assets.sh "${{ inputs.slug }}"
+      - run: nproc; free -g; python scripts/bench.py /tmp/bench
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: bench, path: /tmp/bench, retention-days: 14 }
