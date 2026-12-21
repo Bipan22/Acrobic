@@ -1,0 +1,164 @@
+{
+ "slug": "gymbans-v2",
+ "title": "Banned Gymnastics Moves v2",
+ "format": "short",
+ "style": "arena",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "frames": 1786,
+ "shots_module": "shots.py",
+ "block": 6,
+ "intermediate": "hq",
+ "final_name": "Banned Gymnastics Moves v2.mp4",
+ "vo": {
+  "mode": "asset",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "rate": "-4%",
+  "script": "script_tts.json",
+  "gap_after": [
+   0.42,
+   0.22,
+   0.36,
+   0.22,
+   0.3,
+   0.55,
+   0.8,
+   0.85,
+   0.36,
+   0.42,
+   0.0
+  ],
+  "pause_cap": [
+   0.17,
+   0.17,
+   0.17,
+   0.17,
+   0.17,
+   0.19,
+   0.32,
+   0.32,
+   0.17,
+   0.17,
+   0.17
+  ],
+  "offset": 1.0
+ },
+ "prep": {
+  "upscale": [
+   {
+    "src": "raw",
+    "dst": "plates",
+    "width": 1536,
+    "glob": [
+     "p_*.png"
+    ]
+   },
+   {
+    "src": "raw",
+    "dst": "raw_sr",
+    "width": 1536,
+    "glob": [
+     "s_*.png",
+     "c_*.png"
+    ]
+   }
+  ],
+  "depth": {
+   "src": "raw",
+   "dst": "plates",
+   "size": [
+    518,
+    924
+   ],
+   "glob": "p_*.png"
+  },
+  "cutout": {
+   "src": "raw_sr",
+   "dst": "sprites",
+   "glob": "s_*.png",
+   "method": "greenkey",
+   "split": {
+    "s_judges": [
+     "judge1",
+     "judge2",
+     "judge3"
+    ],
+    "s_crowd": [
+     "fan1",
+     "fan2",
+     "fan3"
+    ]
+   },
+   "crop_rows": {
+    "s_judges": 1222
+   }
+  }
+ },
+ "audio": {
+  "mix": "mix.py",
+  "master": {
+   "I": -14,
+   "TP": -1,
+   "LRA": 11,
+   "pre_gain_db": 2.6,
+   "limit": 0.79
+  }
+ },
+ "qa": {
+  "joints": {
+   "CO": null,
+   "B2": [
+    8.4,
+    8.64,
+    9.12,
+    9.62
+   ],
+   "B4": [
+    12.46,
+    12.6,
+    12.78
+   ],
+   "C1": [
+    17.64,
+    17.78,
+    18.45
+   ],
+   "D1": [
+    22.3,
+    22.8,
+    23.4
+   ],
+   "D2": [
+    25.42,
+    25.76,
+    26.4
+   ]
+  },
+  "allowed_numbers": []
+ },
+ "credits": {
+  "music": [
+   "Sports Highlights - Ahjay Stelino (Mixkit #51)",
+   "Piano Reflections - Ahjay Stelino (Mixkit #22)",
+   "The Long Road - Ahjay Stelino (Mixkit #52)"
+  ],
+  "sfx": [
+   "Mixkit: 364 386 497 549 1046 1438 1469 1492 1530 2380",
+   "Freesound (CC0): 119468 154399 217459 321137 351145 470710 595044 635110 710163 792298 813395 837406 845594"
+  ],
+  "images": [
+   "AI-generated plates and sprites (Hark generate_image)"
+  ]
+ },
+ "upload": {
+  "title": "These gymnastics skills were too dangerous to exist 😱",
+  "description": "In 1972 Olga Korbut stood up on the high bar and flipped. In 1980 Elena Mukhina trained a move so dangerous it ended her career. Here is how gymnastics wiped these moves out of the rule book.",
+  "hashtags": [
+   "#gymnastics",
+   "#olympics",
+   "#history",
+   "#shorts"
+  ]
+ }
+}

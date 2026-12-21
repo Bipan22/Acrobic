@@ -1,0 +1,8 @@
+numpy
+opencv-python-headless
+scipy
+pillow
+onnxruntime
+edge-tts
+jsonschema
+fonttools
