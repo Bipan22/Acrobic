@@ -1,0 +1,148 @@
+{
+ "name": "arena",
+ "about": "cinematic photoreal 2.5D, moody arena light; Anton headline top-left (white setup line, red punch line)",
+ "palette": {
+  "red": "E1352B",
+  "gold": "D7A646",
+  "white": "F4F1EA",
+  "black": "07090D",
+  "steel": "8C97A3",
+  "chalk": "ECEAE4",
+  "spot": "FFF3DF",
+  "paper": "EFE9DC",
+  "ink": "1A1C20"
+ },
+ "fonts": {
+  "anton": "Anton.ttf",
+  "bebas": "Anton.ttf",
+  "mono": "DMMono-Medium.ttf",
+  "plex": "DMMono-Medium.ttf",
+  "cond": "BarlowCondensed-SemiBold.ttf",
+  "grot": "SpaceGrotesk.ttf"
+ },
+ "headline": {
+  "x": 62,
+  "safe_right": 62,
+  "rows": {
+   "0": [
+    176,
+    96
+   ],
+   "1": [
+    300,
+    168
+   ],
+   "2": [
+    444,
+    120
+   ]
+  }
+ },
+ "grades": {
+  "gold": [
+   [
+    1.07,
+    1.0,
+    0.88
+   ],
+   1.06,
+   1.08,
+   [
+    0.01,
+    0.006,
+    0.0
+   ],
+   1.0
+  ],
+  "amber": [
+   [
+    1.08,
+    0.98,
+    0.86
+   ],
+   1.04,
+   1.08,
+   [
+    0.012,
+    0.006,
+    0.0
+   ],
+   1.0
+  ],
+  "cold": [
+   [
+    0.95,
+    1.0,
+    1.06
+   ],
+   0.88,
+   1.06,
+   [
+    0.0,
+    0.006,
+    0.014
+   ],
+   1.02
+  ],
+  "somber": [
+   [
+    0.9,
+    0.98,
+    1.08
+   ],
+   0.42,
+   1.1,
+   [
+    0.0,
+    0.004,
+    0.012
+   ],
+   1.06
+  ],
+  "rules": [
+   [
+    1.02,
+    1.0,
+    0.98
+   ],
+   0.96,
+   1.06,
+   [
+    0.004,
+    0.004,
+    0.006
+   ],
+   1.0
+  ],
+  "modern": [
+   [
+    0.98,
+    1.0,
+    1.04
+   ],
+   1.0,
+   1.08,
+   [
+    0.0,
+    0.002,
+    0.008
+   ],
+   1.0
+  ],
+  "none": [
+   [
+    1,
+    1,
+    1
+   ],
+   1,
+   1,
+   [
+    0,
+    0,
+    0
+   ],
+   1
+  ]
+ }
+}

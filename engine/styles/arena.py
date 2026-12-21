@@ -13,20 +13,23 @@ from core import W, H, FPS, clamp, lerp, ease_io, ease_out, ease_in, back_out, s
 from gk import hexc, fr, over, rgba_of, _text_alpha, font, _mul
 
 D = _os.environ.get('JOB_DIR', '.').rstrip('/') + '/'
-RED, GOLD, WHITE, BLACK = hexc('E1352B'), hexc('D7A646'), hexc('F4F1EA'), hexc('07090D')
-STEEL, CHALK, SPOT, PAPER, INKC = hexc('8C97A3'), hexc('ECEAE4'), hexc('FFF3DF'), hexc('EFE9DC'), hexc('1A1C20')
+# ---- style pack: engine/styles/arena.json, overridden key by key by the job's style.json (palette, fonts, headline, grades)
+def _load_style():
+    st = json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'arena.json')))
+    jp = D + 'style.json'
+    if _os.path.exists(jp):
+        for k, v in json.load(open(jp)).items():
+            if isinstance(v, dict) and isinstance(st.get(k), dict): st[k].update(v)
+            else: st[k] = v
+    return st
+STYLE = _load_style()
+_P = STYLE['palette']
+RED, GOLD, WHITE, BLACK = hexc(_P['red']), hexc(_P['gold']), hexc(_P['white']), hexc(_P['black'])
+STEEL, CHALK, SPOT, PAPER, INKC = hexc(_P['steel']), hexc(_P['chalk']), hexc(_P['spot']), hexc(_P['paper']), hexc(_P['ink'])
+K.FONT_FILES.update(STYLE.get('fonts', {}))
 
 # ------------------------------------------------------------------ grades (per act)
-GRADES = {
-    #          multiply              sat   contrast lift(shadows)          gamma
-    'gold':   ((1.07, 1.00, .88),   1.06, 1.08, (.010, .006, .000), 1.00),
-    'amber':  ((1.08, .98, .86),    1.04, 1.08, (.012, .006, .000), 1.00),
-    'cold':   ((.95, 1.00, 1.06),   .88, 1.06, (.000, .006, .014), 1.02),
-    'somber': ((.90, .98, 1.08),    .42, 1.10, (.000, .004, .012), 1.06),
-    'rules':  ((1.02, 1.00, .98),   .96, 1.06, (.004, .004, .006), 1.00),
-    'modern': ((.98, 1.00, 1.04),   1.00, 1.08, (.000, .002, .008), 1.00),
-    'none':   ((1, 1, 1), 1, 1, (0, 0, 0), 1),
-}
+GRADES = {k: (tuple(v[0]), v[1], v[2], tuple(v[3]), v[4]) for k, v in STYLE['grades'].items()}
 def _grade(f, name):
     m, sat, con, lift, gam = GRADES[name]
     g = f * np.array(m, np.float32)
@@ -79,11 +82,11 @@ def _shade(h):
     return g[..., None].astype(np.float32)
 
 # ------------------------------------------------------------------ headline (top-left, Anton, white + red)
-HX = 62
+HX = STYLE['headline']['x']
 import re as _re
 _YEAR_RE = _re.compile(r'^\d{4}$')
-SAFE_R = 62          # right safe margin (px) for all type
-ROWS = {0: (176, 96), 1: (300, 168), 2: (444, 120)}     # row: (cap-top y, size_max)   row 2 = optional red sub-line
+SAFE_R = STYLE['headline']['safe_right']          # right safe margin (px) for all type
+ROWS = {int(k): tuple(v) for k, v in STYLE['headline']['rows'].items()}     # row: (cap-top y, size_max)
 HL_SHADOW = [(0, 4, 8, .60), (0, 10, 24, .32)]
 def headline(f, t, lines, slide=3, fade=4):
     """lines = [(text, t_in, t_out, row[, maxw])] ; row 0 = white setup line, row 1 = big red punch line, row 2 = red.

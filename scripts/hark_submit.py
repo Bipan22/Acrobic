@@ -11,6 +11,8 @@ Everything else (TTS, upscale, depth, cut-outs, render, concat, mix, master, gat
   hark_submit.py fetch  SLUG RUN_ID [--out DIR]          download outputs of a finished run
   hark_submit.py dispatch SLUG [--width 18]              start a run, print its id (returns at once)
   hark_submit.py status RUN_ID                           one poll of a run (use this from a 120 s-capped shell)
+  hark_submit.py rerun RUN_ID                            re-run only the failed jobs (a failed shard + join)
+  --redo B3,audio   force those shots/stages to rebuild (else everything unchanged comes from the content-hash cache)
 
 Auth: the GitHub token is injected by Hark's gateway on api.github.com / uploads.github.com; nothing is read from env.
 Default output dir: /workspace/work/<slug>/gh/   (never overwrites the user's finals elsewhere).
@@ -130,10 +132,10 @@ def assets(slug, stage, part_mb=1900):
 
 
 # ------------------------------------------------------------------ run
-def dispatch(slug, width=18, publish=True):
+def dispatch(slug, width=18, publish=True, redo=''):
     tag = uuid.uuid4().hex[:10]; t0 = time.time()
     req('POST', API + '/actions/workflows/render.yml/dispatches',
-        {'ref': BRANCH, 'inputs': {'slug': slug, 'width': str(width), 'tag': tag, 'publish': 'true' if publish else 'false'}})
+        {'ref': BRANCH, 'inputs': {'slug': slug, 'width': str(width), 'tag': tag, 'redo': redo, 'publish': 'true' if publish else 'false'}})
     for _ in range(60):
         time.sleep(4)
         runs = req('GET', API + '/actions/workflows/render.yml/runs?event=workflow_dispatch&per_page=10')['workflow_runs']
@@ -195,7 +197,7 @@ def main():
             jd = os.path.join(opt('--repo', REPO_DIR), 'jobs', slug)
             json.dump(m, open(os.path.join(jd, 'manifest.json'), 'w'), indent=0)
             push(opt('--repo', REPO_DIR), 'hark: job %s' % slug)
-        rid, t0 = dispatch(slug, int(opt('--width', 18)))
+        rid, t0 = dispatch(slug, int(opt('--width', 18)), redo=opt('--redo', ''))
         r = wait(rid)
         log('run finished: %s in %.1f min (dispatch -> completed)' % (r['conclusion'], (time.time() - t0) / 60))
         o = fetch(slug, rid, opt('--out'))
@@ -203,7 +205,9 @@ def main():
         if r['conclusion'] != 'success': sys.exit('RUN FAILED: ' + r['html_url'])
     elif cmd == 'fetch': fetch(a[1], int(a[2]), opt('--out'))
     elif cmd == 'dispatch':                      # non-blocking: prints the run id (sandbox shells are capped at 120 s)
-        rid, _ = dispatch(a[1], int(opt('--width', 18))); print(rid)
+        rid, _ = dispatch(a[1], int(opt('--width', 18)), redo=opt('--redo', '')); print(rid)
+    elif cmd == 'rerun':                         # re-run only the failed jobs (e.g. one render shard) of a run
+        req('POST', API + '/actions/runs/%d/rerun-failed-jobs' % int(a[1])); print('re-running failed jobs of', a[1])
     elif cmd == 'status':                        # one poll: prints status + per-job state, exit 0
         r = req('GET', API + '/actions/runs/%d' % int(a[1]))
         print(json.dumps(dict(status=r['status'], conclusion=r['conclusion'], url=r['html_url'], jobs=timings(int(a[1]))), indent=1))

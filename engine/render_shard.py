@@ -70,6 +70,8 @@ def _render_block(arg):
     p.stdin.close()
     if p.wait() != 0: raise RuntimeError('ffmpeg failed on block %d' % s)
     os.replace(tmp, out)
+    json.dump(dict(start=s, end=e, sec_per_frame=ts, texts=sorted(TXT, key=lambda r: (r[0], r[1], r[2])),
+                   poses=[[n, list(map(list, a))] for n, a in sorted(POSES)]), open(out[:-4] + '.json', 'w'))
     return s, ts, list(TXT), sorted(POSES)
 
 
@@ -98,3 +100,8 @@ if __name__ == '__main__':
                    texts=sorted(texts, key=lambda r: (r[0], r[1], r[2])), poses=[[n, list(map(list, a))] for n, a in sorted(poses)]),
               open('%s/timing_%02d.json' % (out, k), 'w'))
     print('SHARD %d DONE %d blocks %.1f s' % (k, len(work), wall))
+    if os.environ.get('SLUG') and plan.get('keys') and '--no-cache' not in sys.argv:   # publish blocks to the content-hash cache
+        import cachestore
+        t0 = time.time()
+        cachestore.put_many([('blk-%s.tar' % plan['keys'][str(s)], ['b_%05d.mp4' % s, 'b_%05d.json' % s], out) for s, e in blocks])
+        print('cached %d blocks in %.1f s' % (len(blocks), time.time() - t0))

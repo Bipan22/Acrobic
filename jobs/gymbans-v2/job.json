@@ -1,4 +1,5 @@
 {
+ "engine": "1.0.0",
  "slug": "gymbans-v2",
  "title": "Banned Gymnastics Moves v2",
  "format": "short",
@@ -9,7 +10,6 @@
  "frames": 1786,
  "shots_module": "shots.py",
  "block": 6,
- "intermediate": "hq",
  "final_name": "Banned Gymnastics Moves v2.mp4",
  "vo": {
   "mode": "asset",
@@ -160,5 +160,13 @@
    "#history",
    "#shorts"
   ]
+ },
+ "gates": {
+  "disable": []
+ },
+ "encode": {
+  "intermediate": "intermediate_hq",
+  "final": "final_h264",
+  "preview": "preview_540p"
  }
 }

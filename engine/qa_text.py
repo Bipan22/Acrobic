@@ -77,7 +77,7 @@ def headlines():
 def drawn(blocks):
     import glob
     allowed = plan_numbers(); errs = []; n = 0
-    for f in sorted(glob.glob(blocks.rstrip('/') + '/timing_*.json')):
+    for f in sorted(glob.glob(blocks.rstrip('/') + '/b_*.json')):
         for rec in json.load(open(f)).get('texts', []):
             fi, kind, text, x0, x1 = rec; n += 1
             for m in NUM.findall(text):

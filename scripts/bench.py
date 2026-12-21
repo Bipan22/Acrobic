@@ -34,7 +34,7 @@ def _():
 
 @test('faster_whisper_align_vs_wordboundary')
 def _():
-    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'faster-whisper==1.2.1'], check=True)
+    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'faster-whisper==1.2.1', 'av<15'], check=True)
     from faster_whisper import WhisperModel
     m = WhisperModel('base.en', device='cpu', compute_type='int8', cpu_threads=4)
     t0 = time.time(); seg, _ = m.transcribe(OUT + 'tts.mp3', word_timestamps=True, beam_size=1); ws = [w for s in seg for w in s.words]

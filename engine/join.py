@@ -19,17 +19,16 @@ def sh(name, cmd):
 
 # ---- picture: every block in frame order, all present, stream copy
 plan = json.load(open(BL + 'plan.json'))
-starts = sorted(s for sh_ in plan['assign'] for s, e in sh_)
+starts = sorted(int(s) for s in plan['keys'])
 miss = [s for s in starts if not os.path.exists(BL + 'b_%05d.mp4' % s)]
 if miss: sys.exit('::error::missing blocks: %s' % miss[:20])
 open(BL + 'list.txt', 'w').write(''.join("file 'b_%05d.mp4'\n" % s for s in starts))
 sh('concat', ['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', BL + 'list.txt', '-c', 'copy', O + 'picture_raw.mkv'])
 final = O + J.get('final_name', J['slug'] + '.mp4')
-sh('encode', ['ffmpeg', '-v', 'error', '-y', '-i', O + 'picture_raw.mkv', '-i', A + 'master.wav', '-map', '0:v', '-map', '1:a',
-              '-c:v', 'libx264', '-preset', J.get('final_preset', 'medium'), '-crf', '16', '-pix_fmt', 'yuv420p', '-r', str(FPS),
-              '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-movflags', '+faststart', final])
-sh('preview', ['ffmpeg', '-v', 'error', '-y', '-i', final, '-vf', 'scale=%d:%d' % (W // 2, H // 2), '-c:v', 'libx264', '-crf', '23',
-               '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', O + 'preview_540p.mp4'])
+import encoders
+sh('encode', ['ffmpeg', '-v', 'error', '-y', '-i', O + 'picture_raw.mkv', '-i', A + 'master.wav', '-map', '0:v', '-map', '1:a']
+   + encoders.pick(J, 'final') + [final])
+sh('preview', ['ffmpeg', '-v', 'error', '-y', '-i', final] + encoders.pick(J, 'preview') + [O + 'preview_540p.mp4'])
 
 # ---- QA sheets from the final
 S = jobcfg.load_shots(); SH = [(t0, nm) for t0, fn, nm in S.SHOTS]; END = NFR / FPS
@@ -101,9 +100,9 @@ json.dump(gate, open(O + 'video_gate.json', 'w'), indent=1)
 
 # ---- render cost per frame for the next shard plan (LPT by cost)
 spf = [None] * NFR
-for tf in glob.glob(BL + 'timing_*.json'):
-    for s, ts in json.load(open(tf))['blocks'].items():
-        for i, t in enumerate(ts): spf[int(s) + i] = t
+for tf in glob.glob(BL + 'b_*.json'):
+    m = json.load(open(tf))
+    for i, t in enumerate(m['sec_per_frame']): spf[m['start'] + i] = t
 if all(x is not None for x in spf):
     json.dump(dict(sec_per_frame=spf, note='measured by render_shard.py; copy to jobs/<slug>/costs.json to balance shards by cost'),
               open(O + 'costs.json', 'w'))

@@ -16,7 +16,7 @@ def load(path=None):
     J.setdefault('width', 1080)
     J.setdefault('height', 1920)
     J.setdefault('block', 6)                 # frames per render block (unit of work dealt to the shards)
-    J.setdefault('intermediate', 'hq')       # hq = x264 yuv444p crf 6 | lossless = x264 yuv444p qp 0
+    J.setdefault('intermediate', (J.get('encode', {}).get('intermediate') or 'intermediate_hq').replace('intermediate_', ''))
     return J
 
 
@@ -29,10 +29,24 @@ def load_shots():
     spec = importlib.util.spec_from_file_location('shots', job_dir() + J.get('shots_module', 'shots.py'))
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
+    apply_plugins(m, J)
     return m
 
 
-def enc_args(kind):
-    if kind == 'lossless':
-        return ['-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', '-pix_fmt', 'yuv444p']
-    return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '6', '-pix_fmt', 'yuv444p']
+def apply_plugins(m, J):
+    """device choices from job.json + job-local plugins (jobs/<slug>/plugins/*.py)."""
+    import glob, registry
+    G = getattr(m, 'G', None)
+    for f in sorted(glob.glob(os.path.join(ENGINE, 'devices', '*.py'))):
+        exec(compile(open(f).read(), f, 'exec'), {'register': registry.register, 'G': G, '__name__': 'device_' + os.path.basename(f)[:-3]})
+    for f in sorted(glob.glob(job_dir() + 'plugins/*.py')):
+        exec(compile(open(f).read(), f, 'exec'), {'register': registry.register, 'G': G, 'S': m, '__name__': 'plugin_' + os.path.basename(f)[:-3]})
+    for slot, name in J.get('devices', {}).items():          # e.g. "timeline": "timeline_v2"
+        setattr(G, slot, registry.get('device', name))
+
+
+def enc_args(kind=None):
+    import encoders
+    J = load()
+    if kind: J['intermediate'] = kind
+    return encoders.pick(J, 'intermediate')

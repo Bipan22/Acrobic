@@ -22,16 +22,16 @@ def fr(t, t0):            # frames elapsed since t0 (float)
     return (t - t0) * FPS
 
 # ============================================================ fonts / text rendering
+FONT_FILES = {'anton': 'Anton.ttf', 'bebas': 'Anton.ttf', 'mono': 'DMMono-Medium.ttf', 'plex': 'DMMono-Medium.ttf',
+              'cond': 'BarlowCondensed-SemiBold.ttf', 'grot': 'SpaceGrotesk.ttf'}     # role -> file in fonts/ (style packs override)
 @functools.lru_cache(64)
 def font(kind, size):
     size = int(round(size))
-    if kind in ('bebas', 'anton'): return ImageFont.truetype(KIT + 'fonts/Anton.ttf', size)
-    if kind in ('mono', 'plex'): return ImageFont.truetype(KIT + 'fonts/DMMono-Medium.ttf', size)
-    if kind == 'cond': return ImageFont.truetype(KIT + 'fonts/BarlowCondensed-SemiBold.ttf', size)
-    if kind == 'grot':
-        fo = ImageFont.truetype(KIT + 'fonts/SpaceGrotesk.ttf', size)
-        try: fo.set_variation_by_axes([700])
-        except Exception: pass
+    if kind in FONT_FILES:
+        fo = ImageFont.truetype(KIT + 'fonts/' + FONT_FILES[kind], size)
+        if kind == 'grot':
+            try: fo.set_variation_by_axes([700])
+            except Exception: pass
         return fo
     raise ValueError(kind)
 

@@ -63,7 +63,7 @@ if __name__ == '__main__':
             if sys.argv[3] == 'REST': POSES = []
             elif os.path.isdir(sys.argv[3]):         # blocks dir: poses logged by every render shard
                 POSES = []
-                for tf in glob.glob(sys.argv[3].rstrip('/') + '/timing_*.json'): POSES += [(n, [tuple(x) for x in a]) for n, a in json.load(open(tf)).get('poses', [])]
+                for tf in glob.glob(sys.argv[3].rstrip('/') + '/b_*.json'): POSES += [(n, [tuple(x) for x in a]) for n, a in json.load(open(tf)).get('poses', [])]
                 POSES = sorted({(n, tuple(a)) for n, a in POSES}); print('poses used in the video:', len(POSES))
             else: POSES = json.load(open(sys.argv[3]))
         RIGS = json.load(open(rigp)); ANG0 = float(os.environ.get('QA_RIG_ANGLE', '6'))
