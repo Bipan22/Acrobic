@@ -686,7 +686,7 @@ def build_hl():
     hl('WIPED OUT OF', wd('wiped'), cut(3), 0); hl('THE RULE BOOK', wd('rule'), cut(3), 1)
     hl('1972', wd('nineteen', 5.5), cut(4), 1); hl('MUNICH OLYMPICS', wd('munich'), cut(4), 0)
     hl('17-YEAR-OLD', wd('seventeen-year-old'), cut(5), 0); hl('OLGA KORBUT', wd('olga'), cut(5), 1)
-    hl('CLIMBS ON TOP OF THE', wd('climbs'), cut(6), 0); hl('HIGH BAR', wd('high', 10.8), cut(6), 1)
+    hl('CLIMBS ONTO THE', wd('climbs'), cut(6), 0); hl('HIGH BAR', wd('high', 10.8), cut(6), 1)
     hl('SHE', wd('she', 11.9), cut(7), 0); hl('STANDS UP', wd('stands'), cut(7), 1)
     hl('THROWS A', wd('throws'), wd('catches', 13.5) - .1, 0); hl('BACKFLIP', wd('backflip'), wd('catches', 13.5) - .1, 1)
     hl('AND CATCHES THE', wd('catches', 13.5), cut(8), 0); hl('SAME BAR', wd('same', 14.5), cut(8), 1)
