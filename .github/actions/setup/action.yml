@@ -61,7 +61,7 @@ runs:
       if: inputs.models == 'true'
       shell: bash
       run: |
-        dpkg -s libegl1 libgles2 >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2)
+        dpkg -s libegl1 libgles2 >/dev/null 2>&1 || (timeout 600 sudo apt-get update -qq && timeout 600 sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2)
     - name: pip install (hash-locked; mediapipe + rapidocr with --no-deps)
       shell: bash
       run: |
@@ -83,4 +83,7 @@ runs:
       run: |
         cd engine/gfx
         for i in 1 2 3; do npm install --no-audit --no-fund --no-save --ignore-scripts && break; sleep 10; done
-        for i in 1 2 3; do node node_modules/playwright-core/cli.js install --with-deps chromium-headless-shell && break; sleep 10; done
+        for i in 1 2 3; do node node_modules/playwright-core/cli.js install chromium-headless-shell && break; sleep 10; done
+        # the runner image already has Chrome's libraries; apt (slow, sometimes hangs) only when one is missing
+        B=$(find ~/.cache/ms-playwright -name chrome-headless-shell -type f | head -1)
+        if ldd "$B" | grep -q "not found"; then ldd "$B" | grep "not found"; timeout 600 node node_modules/playwright-core/cli.js install-deps chromium-headless-shell; fi
