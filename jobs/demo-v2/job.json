@@ -186,13 +186,13 @@
     "t1": 2.45,
     "text": "PARIS 2024",
     "kicker": "OLYMPIC GAMES",
-    "y": 980
+    "y": 1110
    },
    {
     "id": "name",
     "type": "label",
-    "t0": 2.3,
-    "t1": 5.55,
+    "t0": 2.45,
+    "t1": 5.65,
     "name": "Kaylia Nemour",
     "meta": "Algeria \u00b7 4 Aug 2024"
    },
