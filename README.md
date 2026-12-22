@@ -1,15 +1,14 @@
 # Acrobic render farm
 
-GitHub Actions video render farm for the Acrobic Girls shorts pipeline. Hark (the planning side) only writes the job
-(script, shot module, mix plan) and generates the AI images; everything else runs here on CPU runners:
-edge-tts VO with word timings, Real-ESRGAN upscale, Depth Anything V2 depth, cut-outs, parallel chunk rendering,
-concat, music/SFX mix with ducking and gates, loudness mastering, encode, previews, captions, QA gates.
+GitHub Actions render farm for the Acrobic Girls Shorts. **Engine v2**: real footage (stock, archive, stills, Google Flow
+clips) trimmed and cropped to 1080x1920 @ 30 fps, designed graphics from headless Chrome, edge-tts VO, synthesised SFX,
+loudness-mastered mix, gates. Free tools only; no grade on footage; hard cuts.
 
-- `engine/` reusable engine (2.5D plates + puppets, styles in `engine/styles/`), prep steps, gates, join
-- `jobs/<slug>/` one video: `job.json`, `shots.py`, `mix.py`, `rigs.json`, `script_tts.json` (inputs in release `job-<slug>`)
-- `.github/workflows/render.yml` the farm (`workflow_dispatch`, input `slug`, `width`=18); `smoke.yml` 3-second check on engine pushes
-- `scripts/hark_submit.py` Hark-side handshake (upload, dispatch, poll, download)
-- `pins.json`, `requirements.lock`, `fonts/fonts.lock.json` every external version pinned by sha256
-- `docs/HOWTO.md` operating guide, `docs/RESEARCH.md` tool research and verdicts
+- `engine/` engine v2 (`docs/ARCHITECTURE.md`); `engine/gfx/` graphics lane; `engine/legacy/` v1 for reference
+- `jobs/<slug>/job.json` one video (optional files in release `job-<slug>`)
+- `.github/workflows/render.yml` v2 farm; `render-legacy.yml` v1 jobs (pinned to tag `engine-v1.0.0`); `smoke.yml` legacy check
+- `scripts/hark_submit.py` Hark-side handshake (push, assets, dispatch, status, fetch)
+- `pins.json`, `requirements.lock`, `requirements-nodeps.lock` every external version pinned by sha256
+- `docs/HOWTO.md` how to make and edit a video
 
-The repository is public: never commit secrets; media lives in release assets, not git.
+The repository is public: never commit secrets or media; media lives in release assets.

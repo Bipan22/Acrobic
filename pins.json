@@ -6,15 +6,25 @@
   "sha256": "f3d8973db023b925eff8e4c99130e1f0ae0dd1c150f98fe40412d09f73dd4b6e"
  },
  "models": {
-  "depth_anything_v2_small.onnx": {
-   "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx",
-   "sha256": "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c",
-   "note": "Depth Anything V2 Small (Apache-2.0), fp32 ONNX, identical to the model the local pipeline used (speeddoubles/depth.onnx)"
-  },
-  "gen_x4v3.onnx": {
-   "url": "https://github.com/Bipan22/Acrobic/releases/download/tools/gen_x4v3.onnx",
-   "sha256": "bf44aff5d58baa77945f3c090e790e4847d45ee84e28a391b90966e7e48a5b0a",
-   "note": "Real-ESRGAN realesr-general-x4v3 (BSD-3) exported to ONNX"
+  "pose_full.task": {
+   "url": "https://github.com/Bipan22/Acrobic/releases/download/tools/pose_full.task",
+   "sha256": "4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad",
+   "upstream": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task",
+   "note": "MediaPipe Pose Landmarker (full, float16, Apache-2.0), mirrored 2026-12-22 to release tools; used for the subject-centre crop path"
   }
+ },
+ "node": {
+  "version": "22",
+  "playwright-core": "1.63.0",
+  "browser": "chromium-headless-shell (matched to playwright-core)"
+ },
+ "lemo": {
+  "repo": "https://github.com/lemomo-ai/lemo-opuscar",
+  "commit": "439b98af08b04400f8fd8a8dd19cd773c0c96532",
+  "vendored": "engine/gfx/vendor/lemo (MIT code only)"
+ },
+ "pip": {
+  "locked": "requirements.lock",
+  "no_deps": "requirements-nodeps.lock (mediapipe 1.5.0, rapidocr_onnxruntime 1.4.4)"
  }
 }

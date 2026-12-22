@@ -1,8 +1,11 @@
 name: farm-setup
-description: pinned Python deps (hash-locked, pip cache), pinned static ffmpeg (sha256, cached), pinned models (sha256, cached)
+description: engine v2 - pinned Python deps (hash-locked), pinned static ffmpeg (sha256), pinned MediaPipe pose model (sha256), optional Node + headless Chrome for the graphics lane
 inputs:
   models:
-    description: fetch the ONNX models (prep only)
+    description: fetch the pose model + MediaPipe system libs (footage stage)
+    default: 'false'
+  chrome:
+    description: Node + playwright-core + chromium-headless-shell (graphics lane)
     default: 'false'
 runs:
   using: composite
@@ -11,13 +14,16 @@ runs:
       with:
         python-version: '3.12'
         cache: pip
-        cache-dependency-path: requirements.lock
+        cache-dependency-path: |
+          requirements.lock
+          requirements-nodeps.lock
     - name: pin keys
       id: pins
       shell: bash
       run: |
         echo "ff=$(python -c "import json;print(json.load(open('pins.json'))['ffmpeg']['sha256'][:16])")" >> $GITHUB_OUTPUT
         echo "models=$(python -c "import json,hashlib;print(hashlib.sha256(json.dumps(json.load(open('pins.json'))['models'],sort_keys=True).encode()).hexdigest()[:16])")" >> $GITHUB_OUTPUT
+        echo "pw=$(python -c "import json;print(json.load(open('engine/gfx/package.json'))['dependencies']['playwright-core'])")" >> $GITHUB_OUTPUT
     - name: cache ffmpeg
       id: ffc
       uses: actions/cache@v4
@@ -42,7 +48,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: ~/models
-        key: models-${{ steps.pins.outputs.models }}
+        key: models-v2-${{ steps.pins.outputs.models }}
     - name: fetch pinned models
       if: inputs.models == 'true' && steps.mc.outputs.cache-hit != 'true'
       shell: bash
@@ -51,8 +57,30 @@ runs:
         python -c "import json;[print(k,v['url'],v['sha256']) for k,v in json.load(open('pins.json'))['models'].items()]" | \
           while read -r NAME URL SHA; do bash scripts/fetch.sh "$URL" ~/models/$NAME "$SHA"; done
         ls -la ~/models
-    - name: pip install (hash-locked)
+    - name: MediaPipe system libs (EGL/GLES loaders; CPU inference only)
+      if: inputs.models == 'true'
       shell: bash
       run: |
-        for i in 1 2 3; do pip install -q --require-hashes -r requirements.lock && break; echo "::warning::pip attempt $i failed"; sleep 10; done
-        python -c "import numpy, cv2, scipy, PIL, onnxruntime, edge_tts, jsonschema, fontTools; print('deps ok', numpy.__version__, cv2.__version__)"
+        dpkg -s libegl1 libgles2 >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2)
+    - name: pip install (hash-locked; mediapipe + rapidocr with --no-deps)
+      shell: bash
+      run: |
+        for i in 1 2 3; do pip install -q --require-hashes -r requirements.lock && pip install -q --no-deps --require-hashes -r requirements-nodeps.lock && break; echo "::warning::pip attempt $i failed"; sleep 10; done
+        python -c "import numpy, cv2, scipy, PIL, onnxruntime, edge_tts; print('deps ok', numpy.__version__, cv2.__version__)"
+    - uses: actions/setup-node@v4
+      if: inputs.chrome == 'true'
+      with:
+        node-version: '22'
+    - name: cache headless chrome
+      if: inputs.chrome == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: pw-${{ runner.os }}-${{ steps.pins.outputs.pw }}
+    - name: playwright-core + chromium-headless-shell (pinned by package.json)
+      if: inputs.chrome == 'true'
+      shell: bash
+      run: |
+        cd engine/gfx
+        for i in 1 2 3; do npm install --no-audit --no-fund --no-save --ignore-scripts && break; sleep 10; done
+        for i in 1 2 3; do node node_modules/playwright-core/cli.js install --with-deps chromium-headless-shell && break; sleep 10; done

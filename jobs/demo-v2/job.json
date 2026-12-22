@@ -1,0 +1,338 @@
+{
+ "engine": "2.0.0",
+ "slug": "demo-v2",
+ "title": "Kaylia Nemour: Africa's first Olympic gymnastics medal",
+ "format": "short",
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "sources": {
+  "bars": {
+   "kind": "archive",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/0/08/Barres_Nemour_JO_2024.mpg",
+   "sha256": "ae49af7fe05f51dadb1c3e717e693a082e7932c0f91f9a61644602af2c43a60c",
+   "credit": {
+    "provider": "Wikimedia Commons",
+    "title": "Barres Nemour JO 2024",
+    "author": "Soupaloignon95",
+    "license": "CC0",
+    "link": "https://commons.wikimedia.org/wiki/File:Barres_Nemour_JO_2024.mpg"
+   }
+  },
+  "medal": {
+   "kind": "archive",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Kaylia_Nemour_Gold_Medalist_Paris_2024.jpg",
+   "sha256": "f3ea71d091d7299b49d683cba5faad5325c6c04e238dca512666614154f34c01",
+   "credit": {
+    "provider": "Wikimedia Commons",
+    "title": "Kaylia Nemour Gold Medalist Paris 2024",
+    "author": "Ocoudis",
+    "license": "CC0",
+    "link": "https://commons.wikimedia.org/wiki/File:Kaylia_Nemour_Gold_Medalist_Paris_2024.jpg"
+   }
+  },
+  "music": {
+   "kind": "music",
+   "url": "https://assets.mixkit.co/music/51/51.mp3",
+   "sha256": "165df8e17e9d23645f9dcd2ef4a8252b8f3c32e74bd5e7bc8f868be9f3044223",
+   "credit": {
+    "provider": "Mixkit",
+    "title": "Sports Highlights",
+    "author": "Ahjay Stelino",
+    "license": "Mixkit Free License",
+    "link": "https://mixkit.co/free-stock-music/"
+   }
+  }
+ },
+ "shots": [
+  {
+   "id": "A1",
+   "source": "archive",
+   "src": "bars",
+   "in": 21.4,
+   "out": 24.2,
+   "center": "auto",
+   "zoom": 1.3,
+   "subject_hint": [
+    0.69,
+    0.54
+   ],
+   "center_fallback": 0.55
+  },
+  {
+   "id": "F1",
+   "source": "flow",
+   "asset": "flow/F1.mp4",
+   "dur": 2.2,
+   "use_in": 1.5,
+   "center": 0.62,
+   "zoom": 1.0,
+   "flow": {
+    "setting": "Inside a bright Olympic gymnastics arena, blurred crowd far behind.",
+    "subject": "Close-up of a female gymnast's hands rubbing white chalk between her palms over a chalk bowl, white leotard sleeve visible.",
+    "action_start": "her hands pressing into the chalk",
+    "action_end": "a small puff of chalk dust as she claps once",
+    "camera": "Static close-up at chest height, shallow depth of field."
+   },
+   "standin_credit": {
+    "provider": "Pexels",
+    "title": "Chalk bag (stand-in for the Flow shot)",
+    "author": "Katya Wolf",
+    "license": "Pexels License",
+    "link": "https://www.pexels.com/video/8726716/"
+   }
+  },
+  {
+   "id": "A2",
+   "source": "archive",
+   "src": "bars",
+   "in": 23.8,
+   "out": 26.7,
+   "center": "auto",
+   "zoom": 1.3,
+   "subject_hint": [
+    0.58,
+    0.46
+   ],
+   "center_fallback": 0.55
+  },
+  {
+   "id": "A3",
+   "source": "archive",
+   "src": "bars",
+   "in": 29.4,
+   "out": 32.7,
+   "center": "auto",
+   "zoom": 1.3,
+   "subject_hint": [
+    0.57,
+    0.67
+   ],
+   "center_fallback": 0.55
+  },
+  {
+   "id": "A4",
+   "source": "archive",
+   "src": "bars",
+   "in": 33.9,
+   "out": 37.6,
+   "center": "auto",
+   "zoom": 1.25,
+   "subject_hint": [
+    0.58,
+    0.45
+   ],
+   "center_fallback": 0.55
+  },
+  {
+   "id": "S1",
+   "source": "still",
+   "src": "medal",
+   "dur": 2.6,
+   "move": "push_in",
+   "amount": 0.07,
+   "center": 0.6,
+   "center_y": 0.4,
+   "zoom": 1.12
+  },
+  {
+   "id": "S2",
+   "source": "still",
+   "src": "medal",
+   "dur": 2.4,
+   "move": "drift",
+   "amount": 0.05,
+   "center": 0.62,
+   "center_y": 0.3,
+   "zoom": 1.7
+  }
+ ],
+ "vo": {
+  "start": 0.12,
+  "gap": 0.18,
+  "pronounce": {
+   "Kaylia": "Kaylee-ah",
+   "Nemour": "Neh-moor"
+  },
+  "lines": [
+   {
+    "text": "Paris, 2024. Kaylia Nemour on the uneven bars."
+   },
+   {
+    "text": "Born in France. She competes for Algeria."
+   },
+   {
+    "text": "Release after release, and not one wasted swing."
+   },
+   {
+    "text": "Her score: 15.700. Gold.",
+    "say": "Her score: fifteen point seven. Gold."
+   },
+   {
+    "text": "The first African gymnast ever to win an Olympic gymnastics medal."
+   }
+  ]
+ },
+ "music": {
+  "src": "music",
+  "in": 0.5
+ },
+ "gfx": {
+  "events": [
+   {
+    "id": "slam",
+    "type": "slam",
+    "t0": -0.22,
+    "t1": 2.45,
+    "text": "PARIS 2024",
+    "kicker": "OLYMPIC GAMES",
+    "y": 980
+   },
+   {
+    "id": "name",
+    "type": "label",
+    "t0": 2.3,
+    "t1": 5.55,
+    "name": "Kaylia Nemour",
+    "meta": "Algeria \u00b7 4 Aug 2024"
+   },
+   {
+    "id": "map",
+    "type": "map",
+    "t0": 5.05,
+    "t1": 7.85,
+    "y": 170,
+    "h": 400,
+    "from": {
+     "name": "FRANCE",
+     "lon": 2.35,
+     "lat": 48.86,
+     "country": "France"
+    },
+    "to": {
+     "name": "ALGERIA",
+     "lon": 3.06,
+     "lat": 36.75,
+     "dy": 10,
+     "country": "Algeria"
+    }
+   },
+   {
+    "id": "flight",
+    "type": "trajectory",
+    "t0": 6.07,
+    "t1": 7.85,
+    "draw": 1.0,
+    "points": [
+     [
+      520,
+      1040
+     ],
+     [
+      500,
+      880
+     ],
+     [
+      540,
+      720
+     ],
+     [
+      560,
+      700
+     ],
+     [
+      600,
+      840
+     ],
+     [
+      640,
+      880
+     ],
+     [
+      600,
+      980
+     ]
+    ]
+   },
+   {
+    "id": "path",
+    "type": "timeline",
+    "t0": 8.0,
+    "t1": 11.1,
+    "items": [
+     {
+      "label": "FRANCE",
+      "sub": "born"
+     },
+     {
+      "label": "ALGERIA",
+      "sub": "her team"
+     },
+     {
+      "label": "PARIS",
+      "sub": "gold"
+     }
+    ]
+   },
+   {
+    "id": "score",
+    "type": "counter",
+    "t0": 11.3,
+    "t1": 14.85,
+    "to": 15.7,
+    "decimals": 3,
+    "label": "Final score",
+    "y": 180,
+    "size": 200
+   },
+   {
+    "id": "gold",
+    "type": "stamp",
+    "t0": 12.6,
+    "t1": 14.1,
+    "text": "GOLD",
+    "size": 86,
+    "at_word": "Gold"
+   },
+   {
+    "id": "first",
+    "type": "headline",
+    "t0": 15.0,
+    "t1": 19.9,
+    "kicker": "Paris 2024",
+    "lines": [
+     "AFRICA'S FIRST",
+     "OLYMPIC MEDAL",
+     "IN GYMNASTICS"
+    ],
+    "focal": "FIRST",
+    "y": 190,
+    "size": 92
+   }
+  ]
+ },
+ "ocr_allow": [
+  "PARIS",
+  "2024",
+  "ALGERIA",
+  "ALGERI",
+  "PEAK"
+ ],
+ "readcheck": {
+  "cps": 17,
+  "pad": 0.5,
+  "min": 1.0
+ },
+ "credits": {
+  "production": "Original script, research and editing by Acrobic Girls."
+ },
+ "upload": {
+  "hashtags": [
+   "#gymnastics",
+   "#olympics",
+   "#KayliaNemour",
+   "#Algeria",
+   "#shorts"
+  ]
+ }
+}

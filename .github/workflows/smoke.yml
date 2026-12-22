@@ -1,9 +1,6 @@
-name: smoke
-# Tiny end-to-end check on every push to the engine: preflight + headline gate + a 3-second full-res render + encode.
+name: smoke-legacy
+# Engine v1 (tag engine-v1.0.0) 3-second check, run by hand: proves legacy jobs still rebuild after v2 changes on main.
 on:
-  push:
-    branches: [main]
-    paths: ['engine/**', '.github/workflows/smoke.yml', '.github/actions/**', 'requirements.lock', 'pins.json']
   workflow_dispatch:
     inputs:
       slug: { description: job whose assets to use, default: gymbans-v2 }
@@ -19,7 +16,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
+      - run: bash scripts/pin_engine.sh "$SLUG"
+      - uses: ./.github/actions/setup-legacy
       - name: fetch job assets
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash scripts/fetch_assets.sh "$SLUG"

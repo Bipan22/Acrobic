@@ -1,23 +1,25 @@
 name: render
 run-name: render ${{ inputs.slug }} ${{ inputs.redo }} ${{ inputs.tag }}
 
-# preflight ─┐
-# prep ──────┴─> render[todo shards] (only blocks whose content hash is not cached) ─┐
-#           └──> aux (audio: restored from cache unless its inputs changed; gates)   ─┴─> join (cache + new blocks,
-#                                                                                          gates, encode, QA, publish)
-# A failed shard does not cancel the others; "Re-run failed jobs" (hark_submit.py rerun RUN_ID) redoes only it.
+# ENGINE v2 - real footage + designed graphics. (v1 jobs: render-legacy.yml)
+#   prep:   flow check (missing Google Flow clip -> stops here: status waiting_for_clips + artifact flow_requests)
+#           -> footage (download/cache, trim, crop, pose centre) -> VO -> graphics timeline + layout -> gates -> block plan
+#   render: N shards (default 18), each: headless-Chrome graphics frames + composite over the shot clips -> H.264 blocks
+#   aux:    mix (VO -15, music -27 ducked, one SFX per graphic event) -> master -14 LUFS / -1 dBTP -> audio gate
+#   join:   cached + new blocks -> final.mp4, preview, contact sheet -> final gates -> outputs (+ release out-<slug>-<run>)
+# Everything is cached by content hash in release cache-<slug>: an edit re-renders only the blocks it touches.
 
 on:
   workflow_dispatch:
     inputs:
       slug:
-        description: job slug (jobs/<slug>/ in git, inputs in release job-<slug>)
+        description: job slug (jobs/<slug>/job.json in git; optional files in release job-<slug>)
         required: true
       width:
-        description: max render machines in parallel (18 leaves 2 of the 20 free-plan slots for other work)
+        description: max render machines in parallel (18 leaves 2 of the 20 free-plan slots)
         default: '18'
       redo:
-        description: 'force rebuild: shot names (B3,C1), stages (tts,upscale,depth,cutout,audio), picture, all, nocache'
+        description: 'force rebuild: shot or graphic ids (A1,score), footage, picture, all, nocache'
         default: ''
       tag:
         description: free-form tag (Hark uses it to find the run)
@@ -38,67 +40,78 @@ env:
   SLUG: ${{ inputs.slug }}
   REDO: ${{ inputs.redo }}
   JOB_DIR: ${{ github.workspace }}/jobs/${{ inputs.slug }}
-  ENGINE_DIR: ${{ github.workspace }}/engine
   MODELS_DIR: /home/runner/models
-  SFXLIB: ${{ github.workspace }}/jobs/${{ inputs.slug }}/sfxlib
   GH_TOKEN: ${{ github.token }}
   PYTHONUNBUFFERED: '1'
+  GLOG_minloglevel: '3'
 
 jobs:
-  preflight:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash scripts/pin_engine.sh "$SLUG"
-      - uses: ./.github/actions/setup
-      - run: bash scripts/fetch_assets.sh "$SLUG"
-      - name: preflight (schema, assets, dimensions, audio, fonts, timeline)
-        run: python engine/preflight.py /tmp/pre
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: preflight, path: /tmp/pre, retention-days: 7 }
-
   prep:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     outputs:
+      status: ${{ steps.flow.outputs.status }}
       shards: ${{ steps.plan.outputs.shards }}
       todo: ${{ steps.plan.outputs.todo }}
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/pin_engine.sh "$SLUG"
       - uses: ./.github/actions/setup
-        with: { models: 'true' }
-      - run: bash scripts/fetch_assets.sh "$SLUG"
-      - name: prep stages (tts, upscale, depth, cutout - cached per item by content hash)
-        run: python engine/prep.py
-      - name: gates (prep) - cut-out edges, headlines
-        run: python engine/run_gates.py prep "$JOB_DIR/qa"
-      - name: captions.srt + upload.txt (sidecars, nothing burned in)
-        run: python engine/captions.py "$JOB_DIR/deliver"
+        with: { models: 'true', chrome: 'true' }
+      - run: bash scripts/fetch_job.sh "$SLUG"
+      - name: flow clips present?
+        id: flow
+        run: |
+          python engine/footage.py --check
+          S=$(python -c "import json;print(json.load(open('$JOB_DIR/work/status.json'))['status'])"); echo "status=$S" >> $GITHUB_OUTPUT
+          if [ "$S" = waiting_for_clips ]; then
+            { echo "## waiting_for_clips"; echo; cat "$JOB_DIR/work/flow_requests.md"; } >> $GITHUB_STEP_SUMMARY
+            echo "::notice::waiting_for_clips - see artifact flow_requests (flow_requests.md)"; fi
+      - uses: actions/upload-artifact@v4
+        if: steps.flow.outputs.status == 'waiting_for_clips'
+        with:
+          name: flow_requests
+          path: |
+            ${{ env.JOB_DIR }}/work/flow_requests.md
+            ${{ env.JOB_DIR }}/work/status.json
+          retention-days: 30
+      - name: footage (download once, trim, crop/scale, pose centre - cached per shot)
+        if: steps.flow.outputs.status != 'waiting_for_clips'
+        run: python engine/footage.py
+      - name: VO (edge-tts Andrew -4 %, cached per line)
+        if: steps.flow.outputs.status != 'waiting_for_clips'
+        run: python engine/vo.py
+      - name: graphics timeline + layout
+        if: steps.flow.outputs.status != 'waiting_for_clips'
+        run: python engine/timeline.py gfx && python engine/timeline.py layout
+      - name: gates (prep) - OCR, safe zone, stamp overlap, frame 0 motion, cadence, VO gaps, reading time
+        if: steps.flow.outputs.status != 'waiting_for_clips'
+        run: python engine/gates.py prep
+      - name: captions.srt + upload.txt
+        if: steps.flow.outputs.status != 'waiting_for_clips'
+        run: python engine/deliver.py "$JOB_DIR/work/deliver"
       - name: block keys + shard plan (render only what changed)
         id: plan
+        if: steps.flow.outputs.status != 'waiting_for_clips'
         run: |
-          mkdir -p "$JOB_DIR/blocks"
-          python engine/blockkeys.py "$JOB_DIR/blocks/keys.json"
-          M=$(python engine/plan_shards.py "${{ inputs.width }}" "$JOB_DIR/blocks/keys.json" "$JOB_DIR/blocks/plan.json" "$REDO")
+          M=$(python engine/timeline.py plan "${{ inputs.width }}" "$REDO")
           echo "shards=$M" >> $GITHUB_OUTPUT
-          echo "todo=$(python -c "import json;print(json.load(open('$JOB_DIR/blocks/plan.json'))['todo_blocks'])")" >> $GITHUB_OUTPUT
-          python -c "import json;p=json.load(open('$JOB_DIR/blocks/plan.json'));print('to render',p['todo_blocks'],'cached',p['cached_blocks'],'shards',[(a[0][0],a[-1][1]) for a in p['assign']])"
+          echo "todo=$(python -c "import json;print(json.load(open('$JOB_DIR/work/plan.json'))['todo_blocks'])")" >> $GITHUB_OUTPUT
       - name: pack work dir
+        if: steps.flow.outputs.status != 'waiting_for_clips'
         run: tar cf /tmp/work.tar -C "$GITHUB_WORKSPACE" "jobs/$SLUG"
       - uses: actions/upload-artifact@v4
+        if: steps.flow.outputs.status != 'waiting_for_clips'
         with: { name: work, path: /tmp/work.tar, compression-level: 0, retention-days: 3 }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: prep-qa, path: '${{ env.JOB_DIR }}/qa', retention-days: 7, if-no-files-found: ignore }
+        with: { name: prep-qa, path: '${{ env.JOB_DIR }}/work/qa', retention-days: 7, if-no-files-found: ignore }
 
   render:
-    needs: [preflight, prep]
-    if: ${{ needs.prep.outputs.todo != '0' }}
+    needs: prep
+    if: ${{ needs.prep.outputs.status == 'clips_ready' && needs.prep.outputs.todo != '0' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJSON(inputs.width) }}
@@ -108,18 +121,20 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash scripts/pin_engine.sh "$SLUG"
       - uses: ./.github/actions/setup
+        with: { chrome: 'true' }
       - uses: actions/download-artifact@v4
         with: { name: work, path: /tmp }
       - run: tar xf /tmp/work.tar -C "$GITHUB_WORKSPACE"
       - name: render shard ${{ matrix.shard }} (+ publish its blocks to the cache)
-        run: python engine/render_shard.py "$JOB_DIR/blocks/plan.json" ${{ matrix.shard }} /tmp/blocks --procs $(nproc)
+        run: python engine/render.py "$JOB_DIR/work/plan.json" ${{ matrix.shard }} /tmp/blocks --workers $(nproc)
       - uses: actions/upload-artifact@v4
         with: { name: 'blocks-${{ matrix.shard }}', path: /tmp/blocks, compression-level: 0, retention-days: 2 }
 
   aux:
-    needs: [preflight, prep]
+    needs: prep
+    if: ${{ needs.prep.outputs.status == 'clips_ready' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/pin_engine.sh "$SLUG"
@@ -127,24 +142,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: work, path: /tmp }
       - run: tar xf /tmp/work.tar -C "$GITHUB_WORKSPACE"
-      - name: audio key (restore stems + master unless the audio inputs changed)
-        run: |
-          K=$(python engine/audiokey.py); echo "AKEY=$K" >> $GITHUB_ENV; echo "audio key $K"
-          if [[ ",$REDO," != *",audio,"* && ",$REDO," != *",all,"* ]] && python engine/cachestore.py get "st-audio-$K.tar" /tmp/audio; then
-            echo "AUDIO_CACHED=1" >> $GITHUB_ENV; echo "audio restored from cache"; fi
-      - name: music + SFX mix (ducking, VO/SFX 0.5 s gate, hero hits in gaps)
-        if: env.AUDIO_CACHED != '1'
-        env: { AUDIO_OUT: /tmp/audio }
-        run: python "$JOB_DIR/$(python -c "import json;print(json.load(open('$JOB_DIR/job.json'))['audio']['mix'])")"
-      - name: master (alimiter + two-pass linear loudnorm)
-        if: env.AUDIO_CACHED != '1'
-        run: |
-          bash engine/master.sh /tmp/audio
-          cd /tmp/audio && python "$ENGINE_DIR/cachestore.py" put "st-audio-$AKEY.tar" master.wav stem_vo.wav stem_music.wav stem_sfx.wav mix_report.json event_times.json ebur.txt || true
-      - name: gates (audio) - loudness, peak, levels, ducking, VO coverage, loop seam
-        run: python engine/run_gates.py audio /tmp/audio/gates "" /tmp/audio || echo "AUDIO_FAIL=1" >> $GITHUB_ENV
-      - name: joint audit sheets (100 % crops, review)
-        run: python engine/joints.py /tmp/joints
+      - name: mix (VO -15, music -27 ducked ~8 dB, one SFX per graphic event, SFX >= 8 dB under VO)
+        run: python engine/mix.py /tmp/audio
+      - name: master (alimiter + two-pass linear loudnorm -14 LUFS / -1 dBTP)
+        run: bash engine/master.sh /tmp/audio
+      - name: audio gate
+        run: python engine/audio_gate.py /tmp/audio || echo "AUDIO_FAIL=1" >> $GITHUB_ENV
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -155,9 +158,6 @@ jobs:
             /tmp/audio/*.json
             /tmp/audio/ebur.txt
           retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: qa-joints, path: /tmp/joints, retention-days: 7, if-no-files-found: ignore }
       - name: fail loudly on audio gate
         if: env.AUDIO_FAIL == '1'
         run: |
@@ -165,9 +165,9 @@ jobs:
 
   join:
     needs: [prep, render, aux]
-    if: ${{ !cancelled() && (needs.render.result == 'success' || needs.render.result == 'skipped') && needs.prep.result == 'success' && (needs.aux.result == 'success' || needs.aux.result == 'failure') }}
+    if: ${{ !cancelled() && needs.prep.outputs.status == 'clips_ready' && (needs.render.result == 'success' || needs.render.result == 'skipped') && (needs.aux.result == 'success' || needs.aux.result == 'failure') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/pin_engine.sh "$SLUG"
@@ -182,28 +182,30 @@ jobs:
         with: { name: audio, path: /tmp/audio }
       - name: reused blocks from the cache
         run: |
-          mkdir -p /tmp/blocks && cp "$JOB_DIR/blocks/plan.json" /tmp/blocks/
+          mkdir -p /tmp/blocks
           python - <<'EOF'
-          import json, os, sys, time
+          import json, os, sys, time, shutil
           sys.path.insert(0, 'engine'); import cachestore as CS
-          p = json.load(open('/tmp/blocks/plan.json'))
-          need = ['blk-%s.tar' % k for s, k in p['keys'].items() if not os.path.exists('/tmp/blocks/b_%05d.mp4' % int(s))]
-          t0 = time.time(); CS.get_many(need, '/tmp/blocks')
-          print('fetched %d cached blocks in %.1f s; rendered this run: %d' % (len(need), time.time() - t0, p['todo_blocks']))
-          json.dump(dict(rendered_blocks=p['todo_blocks'], reused_blocks=len(need), redo=p['redo'], shards=p['shards']), open('/tmp/render_report.json', 'w'))
+          p = json.load(open(os.environ['JOB_DIR'] + '/work/plan.json')); t0 = time.time(); n = 0
+          for s, k in p['keys'].items():
+              out = '/tmp/blocks/b_%05d.mp4' % int(s)
+              if os.path.exists(out): continue
+              d = '/tmp/c_%s/' % s; CS.get('blk-%s.tar' % k, d); shutil.move(d + 'blk.mp4', out); n += 1
+          print('fetched %d cached blocks in %.1f s; rendered this run: %d' % (n, time.time() - t0, p['todo_blocks']))
+          json.dump(dict(rendered_blocks=p['todo_blocks'], reused_blocks=n, redo=p['redo'], shards=p['shards']), open('/tmp/render_report.json', 'w'))
           EOF
-      - name: gates (final) - puppets at every pose drawn, text actually drawn
-        run: python engine/run_gates.py final /tmp/out/qa /tmp/blocks || echo "GATE_FAIL=$GATE_FAIL final" >> $GITHUB_ENV
-      - name: concat, mux, encode, 540p preview, QA sheets, video gate
-        run: python engine/join.py /tmp/blocks /tmp/audio /tmp/out || echo "GATE_FAIL=$GATE_FAIL video" >> $GITHUB_ENV
-      - name: collect sidecars
+      - name: concat, mux, encode, preview, contact sheet
+        run: python engine/join.py /tmp/blocks /tmp/audio /tmp/out
+      - name: gates (final) - video format, frame count, A/V length, frame 0 in motion
+        run: python engine/gates.py final /tmp/out || echo "GATE_FAIL=$GATE_FAIL final" >> $GITHUB_ENV
+      - name: collect sidecars + reports
         if: always()
         run: |
           mkdir -p /tmp/out/qa
-          cp "$JOB_DIR"/deliver/* /tmp/render_report.json /tmp/out/ 2>/dev/null || true
-          cp /tmp/audio/audio_gate.json /tmp/audio/mix_report.json "$JOB_DIR/CREDITS.txt" "$JOB_DIR/prep_timing.json" /tmp/out/ 2>/dev/null || true
-          cp "$JOB_DIR"/qa/*.json /tmp/audio/gates/*.json /tmp/out/qa/ 2>/dev/null || true
-          rm -f /tmp/out/picture_raw.mkv
+          [ "${{ needs.aux.result }}" = success ] || echo "GATE_FAIL=$GATE_FAIL audio" >> $GITHUB_ENV
+          cp "$JOB_DIR"/work/deliver/* /tmp/render_report.json /tmp/out/ 2>/dev/null || true
+          cp /tmp/audio/audio_gate.json /tmp/audio/mix_report.json /tmp/audio/sfx_plan.json /tmp/out/ 2>/dev/null || true
+          cp "$JOB_DIR"/work/qa/*.json "$JOB_DIR"/work/shots.json "$JOB_DIR"/work/vo_report.json /tmp/out/qa/ 2>/dev/null || true
           ls -la /tmp/out /tmp/out/qa
       - uses: actions/upload-artifact@v4
         if: always()
@@ -215,11 +217,11 @@ jobs:
           cd /tmp/out && (cd qa && zip -qr ../qa.zip .)
           gh release create "out-$SLUG-${{ github.run_id }}" -R ${{ github.repository }} --target "${{ github.sha }}" \
             --title "$SLUG render ${{ github.run_id }}" --notes "run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            *.mp4 *.json *.srt *.txt qa.zip qa/contact_sheet.jpg
+            final.mp4 preview_540p.mp4 *.json *.srt *.txt qa.zip qa/contact_sheet.jpg
       - name: prune stale cache blocks
         if: env.GATE_FAIL == ''
         continue-on-error: true
-        run: python -c "import json;p=json.load(open('/tmp/blocks/plan.json'));json.dump(['blk-%s.tar'%k for k in p['keys'].values()],open('/tmp/keep.json','w'))" && python engine/cachestore.py prune /tmp/keep.json
+        run: python -c "import json,os;p=json.load(open(os.environ['JOB_DIR']+'/work/plan.json'));json.dump(['blk-%s.tar'%k for k in p['keys'].values()],open('/tmp/keep.json','w'))" && python engine/cachestore.py prune /tmp/keep.json
       - name: fail loudly on any gate
         if: env.GATE_FAIL != ''
         run: |

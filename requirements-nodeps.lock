@@ -1,0 +1,9 @@
+# installed with: pip install --no-deps --require-hashes -r requirements-nodeps.lock (their declared deps are in requirements.lock)
+mediapipe==1.5.0 \
+    --hash=sha256:1d1b1ef3be8037627342b19cfb8b16e482a406850d8c3f8439664b59774b6223 \
+    --hash=sha256:348ac5dace0f7ae35562b4121192bde27662a08715358b2c297ce2bede211785 \
+    --hash=sha256:7e259ee37ddbdfa3acf9f76f45d30ba366c78ac22c31093a0eeaaf05113eada7 \
+    --hash=sha256:a30ba3ef45817555fd0622057861741165aa1bf3b5935e9e504aa203b566b454 \
+    --hash=sha256:bc0e7f2d19f75b8ff87ec6f160d7957e86ad6c03dc798ca1bb71700014605e72
+rapidocr-onnxruntime==1.4.4 \
+    --hash=sha256:971d7d5f223a7a808662229df1ef69893809d8457d834e6373d3854bc1782cbf

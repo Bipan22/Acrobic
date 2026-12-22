@@ -1,0 +1,7 @@
+{
+  "name": "acrobic-gfx",
+  "private": true,
+  "type": "module",
+  "description": "Graphics lane: vendored Lemo-Opuscar renderer (MIT) + GSAP/d3 pages, captured by headless Chrome",
+  "dependencies": { "playwright-core": "1.63.0" }
+}

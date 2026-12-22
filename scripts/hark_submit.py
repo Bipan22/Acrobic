@@ -12,6 +12,8 @@ Everything else (TTS, upscale, depth, cut-outs, render, concat, mix, master, gat
   hark_submit.py dispatch SLUG [--width 18]              start a run, print its id (returns at once)
   hark_submit.py status RUN_ID                           one poll of a run (use this from a 120 s-capped shell)
   hark_submit.py rerun RUN_ID                            re-run only the failed jobs (a failed shard + join)
+  Engine v2 jobs run render.yml; jobs pinned to engine 1.x run render-legacy.yml (picked from jobs/<slug>/job.json).
+  A v2 run that ends with farm_status waiting_for_clips left flow_requests.md (fetch puts it in the output dir).
   --redo B3,audio   force those shots/stages to rebuild (else everything unchanged comes from the content-hash cache)
 
 Auth: the GitHub token is injected by Hark's gateway on api.github.com / uploads.github.com; nothing is read from env.
@@ -25,7 +27,8 @@ API = 'https://api.github.com/repos/' + OWNER_REPO
 UP = 'https://uploads.github.com/repos/' + OWNER_REPO
 HDR = {'User-Agent': 'hark', 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP_DIRS = {'.git', '__pycache__'}
+SKIP_DIRS = {'.git', '__pycache__', 'node_modules'}
+JOB_SKIP = {'work', 'flow', 'gh'}          # jobs/<slug>/work (local test output) and flow clips never go to git: clips go to the release
 
 
 def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
@@ -62,18 +65,22 @@ def push(repo=REPO_DIR, message=None, delete_missing=True):
     remote = {t['path']: t['sha'] for t in req('GET', API + '/git/trees/%s?recursive=1' % base_tree)['tree'] if t['type'] == 'blob'}
     local = {}
     for root, dirs, files in os.walk(repo):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not (os.path.basename(os.path.dirname(root)) == 'jobs' and d in JOB_SKIP)]
         for f in files:
             p = os.path.join(root, f); rel = os.path.relpath(p, repo).replace(os.sep, '/')
             if os.path.getsize(p) > 50 * 1024 * 1024: raise SystemExit('refusing to commit >50 MB file: ' + rel + ' (use release assets)')
             local[rel] = p
-    tree = []
+    todo = []
     for rel, p in sorted(local.items()):
         b = open(p, 'rb').read()
-        if remote.get(rel) == git_blob_sha(b): continue
+        if remote.get(rel) != git_blob_sha(b): todo.append((rel, p, b))
+
+    def blob(x):
+        rel, p, b = x
         sha = req('POST', API + '/git/blobs', {'content': base64.b64encode(b).decode(), 'encoding': 'base64'})['sha']
-        mode = '100755' if os.access(p, os.X_OK) else '100644'
-        tree.append({'path': rel, 'mode': mode, 'type': 'blob', 'sha': sha}); log('blob', rel)
+        log('blob', rel); return {'path': rel, 'mode': '100755' if os.access(p, os.X_OK) else '100644', 'type': 'blob', 'sha': sha}
+    import concurrent.futures as cf
+    with cf.ThreadPoolExecutor(8) as ex: tree = list(ex.map(blob, todo))
     if delete_missing:
         for rel in remote:
             if rel not in local: tree.append({'path': rel, 'mode': '100644', 'type': 'blob', 'sha': None}); log('delete', rel)
@@ -132,13 +139,20 @@ def assets(slug, stage, part_mb=1900):
 
 
 # ------------------------------------------------------------------ run
+def workflow_for(slug):
+    """engine v1 jobs ("engine": "1.x") rebuild on render-legacy.yml; everything else on render.yml (engine v2)"""
+    try: eng = json.load(open(os.path.join(REPO_DIR, 'jobs', slug, 'job.json'))).get('engine', '')
+    except Exception: eng = ''
+    return 'render-legacy.yml' if eng.startswith('1.') else 'render.yml'
+
+
 def dispatch(slug, width=18, publish=True, redo=''):
-    tag = uuid.uuid4().hex[:10]; t0 = time.time()
-    req('POST', API + '/actions/workflows/render.yml/dispatches',
+    tag = uuid.uuid4().hex[:10]; t0 = time.time(); wf = workflow_for(slug)
+    req('POST', API + '/actions/workflows/%s/dispatches' % wf,
         {'ref': BRANCH, 'inputs': {'slug': slug, 'width': str(width), 'tag': tag, 'redo': redo, 'publish': 'true' if publish else 'false'}})
     for _ in range(60):
         time.sleep(4)
-        runs = req('GET', API + '/actions/workflows/render.yml/runs?event=workflow_dispatch&per_page=10')['workflow_runs']
+        runs = req('GET', API + '/actions/workflows/%s/runs?event=workflow_dispatch&per_page=10' % wf)['workflow_runs']
         for r in runs:
             if r.get('display_title', '').endswith(tag) or r.get('name', '').endswith(tag):
                 log('run', r['id'], r['html_url']); return r['id'], t0
@@ -175,9 +189,9 @@ def fetch(slug, run_id, out=None):
     os.makedirs(out, exist_ok=True)
     arts = req('GET', API + '/actions/runs/%d/artifacts?per_page=100' % run_id)['artifacts']
     for a in arts:
-        if a['name'] not in ('outputs', 'audio', 'qa-joints'): continue
+        if a['name'] not in ('outputs', 'audio', 'qa-joints', 'flow_requests', 'prep-qa'): continue
         z = req('GET', a['archive_download_url'], raw=True)
-        d = out if a['name'] == 'outputs' else out + a['name'] + '/'
+        d = out if a['name'] in ('outputs', 'flow_requests') else out + a['name'] + '/'
         zipfile.ZipFile(io.BytesIO(z)).extractall(d); log('artifact', a['name'], '%.1f MB' % (len(z) / 1e6), '->', d)
     json.dump(dict(run_id=run_id, url='https://github.com/%s/actions/runs/%d' % (OWNER_REPO, run_id), jobs=timings(run_id)),
               open(out + 'run.json', 'w'), indent=1)
@@ -210,7 +224,9 @@ def main():
         req('POST', API + '/actions/runs/%d/rerun-failed-jobs' % int(a[1])); print('re-running failed jobs of', a[1])
     elif cmd == 'status':                        # one poll: prints status + per-job state, exit 0
         r = req('GET', API + '/actions/runs/%d' % int(a[1]))
-        print(json.dumps(dict(status=r['status'], conclusion=r['conclusion'], url=r['html_url'], jobs=timings(int(a[1]))), indent=1))
+        arts = [x['name'] for x in req('GET', API + '/actions/runs/%d/artifacts?per_page=100' % int(a[1]))['artifacts']]
+        st = 'waiting_for_clips' if 'flow_requests' in arts else ('rendered' if 'outputs' in arts and r['conclusion'] == 'success' else r['conclusion'])
+        print(json.dumps(dict(status=r['status'], conclusion=r['conclusion'], farm_status=st, url=r['html_url'], artifacts=arts, jobs=timings(int(a[1]))), indent=1))
     else: print(__doc__)
 
 
