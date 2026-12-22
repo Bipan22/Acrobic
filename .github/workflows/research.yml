@@ -1,5 +1,5 @@
 name: research
-# Manual benchmarks of candidate tools on the real runner (results in the bench artifact, summarised in docs/RESEARCH.md)
+# Manual v1 benchmarks (Real-ESRGAN, depth) on the real runner; runs on the v1 engine pins (tag engine-v1.0.0).
 on:
   workflow_dispatch:
     inputs:
@@ -14,7 +14,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
+      - run: bash scripts/pin_engine.sh "${{ inputs.slug }}"
+      - uses: ./.github/actions/setup-legacy
         with: { models: 'true' }
       - name: fetch job assets
         env: { GH_TOKEN: '${{ github.token }}' }
