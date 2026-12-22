@@ -20,7 +20,7 @@ def captions(words, max_chars=32, max_lines=2, max_dur=3.0):
         if cur and (w['line'] != cur[-1]['line'] or w['end'] - cur[0]['start'] > max_dur
                     or len(' '.join(x['word'] for x in cur + [w])) > max_chars * max_lines): flush()
         cur.append(w)
-        if re.search(r'[.!?]$', w['word']) and len(' '.join(x['word'] for x in cur)) > 12: flush()
+        if re.search(r'[.!?]$', w['word']) and len(' '.join(x['word'] for x in cur)) >= 8: flush()
     flush()
     out = []
     for k, (a, b, ws) in enumerate(cues):
