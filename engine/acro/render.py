@@ -23,18 +23,19 @@ class Renderer:
         self.ow, self.oh = int(round(film.size[0] * scale)) // 2 * 2, int(round(film.size[1] * scale)) // 2 * 2
         self._mip = {}
         self.stats = {'warps': 0, 'px': 0}
+        self.f = film.features
         rng = np.random.default_rng(7)
-        g = self.film.finish.get('grain', 0.0)
+        g = self.film.finish.get('grain', 0.0) if self.f.get('grain') else 0.0
         self._grain = [cv2.resize(rng.normal(0, 1, (self.oh // 2, self.ow // 2)).astype(np.float32),
                                   (self.ow, self.oh), interpolation=cv2.INTER_LINEAR) for _ in range(6)] if g else None
-        v = self.film.finish.get('vignette', 0.0)
+        v = self.film.finish.get('vignette', 0.0) if self.f.get('vignette') else 0.0
         if v:
             yy, xx = np.mgrid[0:self.oh, 0:self.ow].astype(np.float32)
             r = np.sqrt(((xx - self.ow / 2) / (self.ow * .62)) ** 2 + ((yy - self.oh / 2) / (self.oh * .62)) ** 2)
             self._vig = (1 - v * np.clip(r - 0.35, 0, 1) ** 1.6)[..., None].astype(np.float32)
         else:
             self._vig = None
-        ht = self.film.finish.get('halftone', 0.0)
+        ht = self.film.finish.get('halftone', 0.0) if self.f.get('halftone') else 0.0
         if ht:
             per = max(3, int(6 * scale))
             yy, xx = np.mgrid[0:self.oh, 0:self.ow].astype(np.float32)
@@ -89,7 +90,7 @@ class Renderer:
 
     # ---------- per-layer
     def sample_count(self, layer, t, cam_at):
-        if not layer.mblur: return 1
+        if not layer.mblur or not self.f.get('motion_blur'): return 1
         dt = self.film.camera.shutter / 360.0 / self.film.fps / 2
         a, _, _ = layer_quad(layer, t - dt, cam_at(t - dt), (self.ow, self.oh))
         b, _, _ = layer_quad(layer, t + dt, cam_at(t + dt), (self.ow, self.oh))
@@ -108,7 +109,7 @@ class Renderer:
         d_mean = float(np.mean(quads[len(quads) // 2][1]))
         # depth of field + explicit blur
         blur = p['blur'] * self.s
-        if layer.dof and cam['aperture'] > 0:
+        if layer.dof and cam['aperture'] > 0 and self.f.get('depth_of_field'):
             fd = cam['focus'] - (cam['z'] - 2400.0)
             blur += cam['aperture'] * abs(d_mean - fd) / d_mean * self.s
         m = int(blur * 2.5) + 2
@@ -143,10 +144,10 @@ class Renderer:
             else:
                 acc = cv2.GaussianBlur(acc, (0, 0), k)
         op = p['opacity']
-        if layer.lit and lightmap is not None:
+        if layer.lit and lightmap is not None and self.f.get('lighting'):
             acc[..., :3] *= lightmap[y0:y1, x0:x1]
         reg = canvas[y0:y1, x0:x1]
-        if layer.shadow and lpos is not None:
+        if layer.shadow and lpos is not None and self.f.get('shadows'):
             dist, sblur, sop = layer.shadow
             c = allp.mean(0)
             v = c - lpos; v = v / (np.linalg.norm(v) + 1e-6)
@@ -185,13 +186,14 @@ class Renderer:
         canvas = np.zeros((self.oh, self.ow, 3), np.float32)
         vis = [L for L in self.film.layers if L.start <= t < L.end]
         lit = any(getattr(L, 'lit', False) for L in vis)
-        lightmap = self._lightmap(cam) if (lit and self.film.lights) else None
+        lightmap = self._lightmap(cam) if (lit and self.film.lights and self.f.get('lighting')) else None
         lpos = self._light_pos(cam)
         def depth(L):
             z = val(L.z, t) if isinstance(L, Glow) else L.props(t)['z']
             return -z
         for L in sorted(vis, key=depth):  # stable: list order breaks ties (later = on top)
-            if isinstance(L, Glow): self.draw_glow(canvas, L, t, cam)
+            if isinstance(L, Glow):
+                if self.f.get('glow'): self.draw_glow(canvas, L, t, cam)
             else: self.draw_layer(canvas, L, t, cam, lightmap, lpos)
         if self._ht is not None: canvas *= self._ht
         if self._vig is not None: canvas *= self._vig

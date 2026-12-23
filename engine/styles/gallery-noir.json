@@ -1,0 +1,4 @@
+{"name": "gallery-noir", "palette": {"ink": "#eadbc4", "accent": "#c4161c", "label_paper": "#ffe23a"},
+ "fonts": {"hook": "playfair_italic", "title": "anton", "label": "inter", "strip": "typewriter"},
+ "finish": {"grain": 0.035, "vignette": 0.42, "halftone": 0.10},
+ "features": {"halftone": true}}

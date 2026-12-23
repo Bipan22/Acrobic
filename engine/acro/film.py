@@ -65,13 +65,16 @@ class Light:
 
 class Film:
     def __init__(self, duration, fps=30, size=(W, H), camera=None, layers=(), lights=(), finish=None, cues=(),
-                 name='film'):
+                 name='film', cfg=None):
         self.duration, self.fps, self.size = duration, fps, size
         self.camera = camera or Camera()
         self.layers = list(layers); self.lights = list(lights)
         self.finish = finish or {}
         self.cues = list(cues)  # explicit sound cues: (time, kind, params)
         self.name = name
+        from .config import FEATURES
+        self.cfg = cfg or {}
+        self.features = dict((cfg or {}).get('features') or {k: v[1] for k, v in FEATURES.items()})
 
     @property
     def frames(self):

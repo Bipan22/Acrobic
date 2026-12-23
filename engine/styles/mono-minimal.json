@@ -1,0 +1,4 @@
+{"name": "mono-minimal", "palette": {"ink": "#151515", "accent": "#e8c21a", "paper": "#e9e9e6"},
+ "fonts": {"hook": "playfair", "title": "playfair", "label": "inter", "strip": "playfair"},
+ "finish": {"grain": 0.03, "vignette": 0.25, "halftone": 0.0},
+ "features": {"halftone": false, "lighting": false, "embossed_lettering": false}}

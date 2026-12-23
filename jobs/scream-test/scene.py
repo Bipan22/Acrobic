@@ -10,6 +10,7 @@ from acro.render import Glow
 from acro.text import Glyphs, letter_reveal, emboss, hex2rgb
 
 PLATE_W = 1300.0  # world width of the wall plate
+REVEAL, EMBOSS = True, True
 
 
 def solid(w, h, color, a=1.0):
@@ -19,14 +20,15 @@ def solid(w, h, color, a=1.0):
 def text_layer(name, text, fname, size, color, start, end, x, y, z=0, stagger=0.045, weight=None, tracking=0.0,
                emb=False, rise=18, blur=6, **kw):
     g = Glyphs(text, fname, size, color, tracking=tracking, weight=weight)
-    rv = letter_reveal(len(text), start, stagger=stagger, rise=rise, blur=blur)
+    rv = letter_reveal(len(text), start, stagger=stagger, rise=rise, blur=blur) if REVEAL else \
+        letter_reveal(len(text), start, stagger=0.0, dur=0.25, rise=0, blur=0)
     cache = {}
     done_t = start + stagger * len(text) + 0.4
     def content(t):
         key = 'done' if t >= done_t else round(t * 60)
         if key not in cache:
             im = g.render(rv(t))
-            if emb: im = emboss(im, depth=4.0)
+            if emb and EMBOSS: im = emboss(im, depth=4.0)
             if len(cache) > 4: cache.clear()
             cache[key] = im
         return cache[key], key
@@ -36,7 +38,10 @@ def text_layer(name, text, fname, size, color, start, end, x, y, z=0, stagger=0.
     return L, ticks
 
 
-def build(root):
+def build(root, cfg=None):
+    F = (cfg or {}).get('features', {})
+    global REVEAL, EMBOSS
+    REVEAL = F.get('letter_reveals', True); EMBOSS = F.get('embossed_lettering', True)
     A = lambda f: os.path.join(root, 'assets', f)
     plate = load_image(A('wall_plate.png'))
     ppu_plate = plate.shape[1] / PLATE_W
@@ -120,4 +125,4 @@ def build(root):
         aperture=6.0, focus=0)
     lights = [Light(lamp[0], lamp[1], z=-40, intensity=1.05, ambient=0.32, sx=360, sy=640, drop=420)]
     return Film(10.0, 30, camera=cam, layers=layers, lights=lights, cues=cues,
-                finish={'grain': 0.035, 'vignette': 0.42, 'halftone': 0.10}, name='scream-test')
+                finish=(cfg or {}).get('style', {}).get('finish') or {'grain': 0.035, 'vignette': 0.42, 'halftone': 0.10}, name='scream-test', cfg=cfg)

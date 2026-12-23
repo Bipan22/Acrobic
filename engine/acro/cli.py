@@ -23,7 +23,11 @@ def load_job(job):
     path = os.path.join(job, 'scene.py')
     spec = importlib.util.spec_from_file_location('scene', path)
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-    return m, m.build(os.path.abspath(job))
+    from . import config
+    cfg = config.load(os.path.abspath(job))
+    film = m.build(os.path.abspath(job), cfg)
+    film.cfg = cfg; film.features = cfg['features']
+    return m, film
 
 
 def calib():
@@ -175,10 +179,12 @@ def cmd_assemble(a):
     miss = [f for f in files if not os.path.exists(f)]
     if miss: raise SystemExit(f'missing chunks: {miss[:5]}')
     R = Renderer(film, float(os.environ.get('ACRO_SCALE', '1')))
-    cues, _ = auto_cues(film, R)
-    cues += film.cues
+    F = film.features
+    cues = auto_cues(film, R)[0] if (F.get('sfx') and F.get('auto_whoosh')) else []
+    if F.get('sfx'):
+        cues += [c for c in film.cues if F.get('ticks') or c[1] != 'tick']
     wav = a.out + '.wav'
-    sfx.write_wav(wav, sfx.mix(film.duration, cues))
+    sfx.write_wav(wav, sfx.mix(film.duration, cues, tone=F.get('room_tone', True)))
     t0 = time.time()
     # join at the raw-frame level: exact frame count, no container timestamp rounding between chunks
     fb = R.ow * R.oh * 3
@@ -251,8 +257,17 @@ def cmd_preview(a):
         print(f'frame {i} ({t:.2f}s) {time.time() - t0:.3f}s warps={R.stats["warps"]}')
 
 
+def cmd_features(a):
+    from . import config
+    print(config.table())
+    if a.job:
+        cfg = config.load(os.path.abspath(a.job))
+        print('\n' + a.job + ': ' + ', '.join(k for k, v in cfg['features'].items() if v))
+
+
 def main():
     ap = argparse.ArgumentParser(); sp = ap.add_subparsers(dest='cmd', required=True)
+    p = sp.add_parser('features'); p.add_argument('--job')
     p = sp.add_parser('plan'); p.add_argument('--job', required=True); p.add_argument('--out', default='plan.json')
     p.add_argument('--chunk', type=int, default=6); p.add_argument('--max-workers', type=int, default=20)
     p.add_argument('--min-work', type=float, default=2.0); p.add_argument('--matrix', action='store_true')
@@ -264,7 +279,7 @@ def main():
     p = sp.add_parser('preview'); p.add_argument('--job', required=True); p.add_argument('--out', default='preview')
     p.add_argument('--scale', type=float, default=0.5); p.add_argument('--times', type=float, nargs='+', required=True)
     a = ap.parse_args()
-    {'plan': cmd_plan, 'work': cmd_work, 'assemble': cmd_assemble, 'preview': cmd_preview}[a.cmd](a)
+    {'features': cmd_features, 'plan': cmd_plan, 'work': cmd_work, 'assemble': cmd_assemble, 'preview': cmd_preview}[a.cmd](a)
 
 
 if __name__ == '__main__':

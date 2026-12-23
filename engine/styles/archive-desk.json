@@ -1,0 +1,4 @@
+{"name": "archive-desk", "palette": {"ink": "#1c1a17", "accent": "#9c2a1e", "paper": "#e8d9b8"},
+ "fonts": {"hook": "playfair", "title": "archivo", "label": "typewriter", "strip": "typewriter"},
+ "finish": {"grain": 0.04, "vignette": 0.6, "halftone": 0.0, "frame_hold": 2},
+ "features": {"halftone": false}}
