@@ -128,21 +128,28 @@ def slices(x, cat):
         return [(s0, s0 + L)] if L > 6 * SR else []
     hop = int(0.01 * SR); e = env_db(x, hop)
     if not len(e): return []
-    thr = max(e.max() - 38, -70)
-    act = e > thr
     gap = 25 if cat in ('whoosh', 'riser') else 12
-    segs, i = [], 0
-    while i < len(act):
-        if act[i]:
-            j = i
-            while j < len(act) and (act[j] or (j + gap < len(act) and act[j:j + gap].any())): j += 1
-            segs.append((i, j)); i = j
-        else: i += 1
     out = []
-    for s, e_ in segs:
-        d = (e_ - s) * hop / SR
-        if mn <= d <= mx:
-            out.append((max(0, s * hop - int(0.01 * SR)), min(len(x), e_ * hop + int(0.08 * SR))))
+    # try a deep threshold first, then shallower ones: recordings with a noise floor otherwise read as one long sound
+    for depth in (38, 26, 18):
+        thr = max(e.max() - depth, -75)
+        act = e > thr
+        segs, i = [], 0
+        while i < len(act):
+            if act[i]:
+                j = i
+                while j < len(act) and (act[j] or (j + gap < len(act) and act[j:j + gap].any())): j += 1
+                segs.append((i, j)); i = j
+            else: i += 1
+        out = [(max(0, s * hop - int(0.01 * SR)), min(len(x), e_ * hop + int(0.08 * SR)))
+               for s, e_ in segs if mn <= (e_ - s) * hop / SR <= mx]
+        if out: break
+    if not out and len(x) / SR > mx:
+        # one long sound: keep the stretch around its loudest moment
+        pk = int(np.argmax(e)) * hop; L = int(mx * SR)
+        s0 = max(0, min(len(x) - L, pk - L // 3)); out = [(s0, s0 + L)]
+    elif not out and len(x) / SR >= mn:
+        out = [(0, len(x))]
     cap = 40 if cat in ('typewriter', 'click', 'ui', 'pen') else 12
     if len(out) > cap:
         out = [out[int(k * len(out) / cap)] for k in range(cap)]
@@ -175,6 +182,7 @@ def cmd_fetch(a):
             except Exception as ex:
                 print('mirror failed', url[:80], type(ex).__name__, str(ex)[:120])
         if not ok: print('ZIP UNAVAILABLE', z)
+    print('slices per file:', round(len(items) / max(1, sum(len(f) for f in part.values())), 2))
     json.dump({'items': items}, open(os.path.join(a.out, f'index_{a.part:02d}.json'), 'w'))
     print(f'part {a.part}: {len(items)} sounds from {sum(len(f) for f in part.values())} files, '
           f'{got_mb:.0f} MB in {time.time() - t0:.0f}s')
@@ -195,6 +203,7 @@ def process(path, f, outdir):
         else:
             y *= 10 ** (-1 / 20) / pk
             fo = min(int(0.03 * SR), len(y) // 4); y[-fo:] *= np.linspace(1, 0, fo)
+            fi = min(int(0.003 * SR), len(y) // 8); y[:fi] *= np.linspace(0, 1, fi)
         sid = hashlib.blake2b(f'{f["zip"]}/{f["file"]}/{s}'.encode(), digest_size=6).hexdigest()
         rms = float(20 * np.log10(np.sqrt(np.mean(y ** 2)) + 1e-9))
         c2 = cat
