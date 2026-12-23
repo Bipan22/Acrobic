@@ -44,7 +44,7 @@ def build(root):
     lamp = (540 + (384 - 384) * s, 960 + (221 - plate.shape[0] / 2) * s)
 
     # framed painting baked once (static): painting behind the gilt frame's opening
-    frame = load_image(A('gold_frame.png'))
+    frame = load_image(A('gold_frame.png'), despill=True)
     pa = load_image(A('scream.jpg'))
     il, it, ir, ib = 252, 280, 678, 876
     ow, oh = ir - il + 16, ib - it + 16
@@ -67,7 +67,7 @@ def build(root):
                         ppu=macro.shape[1] / 1080, opacity=0.5, blur=2.5))
     hook = [('What if', 'playfair_italic', 46, '#f3ece2', 0.25, -1430, 600),
             ('Fear', 'playfair_italic', 210, '#d9262b', 0.45, -1280, 900),
-            ('could be turned into a', 'inter', 34, '#f3ece2', 0.95, -1140, 500),
+            ('could be turned into a', 'inter', 42, '#f3ece2', 0.95, -1140, 500),
             ('Painting?', 'playfair_italic', 118, '#f3ece2', 1.25, -1030, 800)]
     for txt, fn, sz, col, st, y, wt in hook:
         L, tk = text_layer('hook_' + txt, txt, fn, sz, col, st, 2.75, 540, y, z=-80, weight=wt, stagger=0.05,

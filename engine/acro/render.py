@@ -112,6 +112,7 @@ class Renderer:
             fd = cam['focus'] - (cam['z'] - 2400.0)
             blur += cam['aperture'] * abs(d_mean - fd) / d_mean * self.s
         m = int(blur * 2.5) + 2
+        if layer.shadow: m += int((layer.shadow[0] + 3 * layer.shadow[1]) * self.s) + 2
         x0, y0 = np.floor(allp.min(0)).astype(int) - m
         x1, y1 = np.ceil(allp.max(0)).astype(int) + m
         x0, y0 = max(x0, 0), max(y0, 0)

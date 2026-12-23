@@ -183,7 +183,7 @@ def cmd_assemble(a):
     sfx.write_wav(wav, sfx.mix(film.duration, cues))
     t0 = time.time()
     subprocess.run([FF, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', wav,
-                    '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17',
+                    '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19',
                     '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k',
                     '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-movflags', '+faststart', '-shortest', a.out], check=True)
     enc = time.time() - t0

@@ -8,11 +8,13 @@ from .anim import val
 W, H = 1080, 1920
 
 
-def load_image(path, max_side=3000):
+def load_image(path, max_side=3000, despill=False):
     im = Image.open(path).convert('RGBA')
     if max(im.size) > max_side:
         s = max_side / max(im.size); im = im.resize((int(im.size[0] * s), int(im.size[1] * s)), Image.LANCZOS)
     a = np.asarray(im).astype(np.float32) / 255.0
+    if despill:  # remove chroma-green spill left by keying (green never exceeds max(red, blue))
+        a[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]))
     a[..., :3] *= a[..., 3:4]
     return a
 
