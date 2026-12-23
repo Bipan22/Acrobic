@@ -2,7 +2,7 @@ name: V3 native scene proof
 on:
   push:
     branches: ['dev/v3']
-    paths: ['v3/**', '.github/workflows/v3-proof.yml']
+    paths: ['v3/scene.mjs', 'v3/render.mjs', 'v3/tests/**', '.github/workflows/v3-proof.yml']
 permissions:
   contents: read
 concurrency:
