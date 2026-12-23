@@ -1,0 +1,37 @@
+name: V3 native scene proof
+on:
+  push:
+    branches: ['dev/v3']
+    paths: ['v3/**', '.github/workflows/v3-proof.yml']
+permissions:
+  contents: read
+concurrency:
+  group: v3-proof-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test v3/tests/*.test.mjs
+      - run: npm install --prefix v3 --no-save --package-lock=false playwright-core@1.63.0
+      - run: v3/node_modules/.bin/playwright-core install chromium --with-deps
+      - run: node v3/render.mjs
+      - run: |
+          ffmpeg -hide_banner -loglevel error -framerate 30 -i v3-output/f%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart v3-output/proof.mp4
+          test "$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 v3-output/proof.mp4)" = 150
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v3-native-proof
+          path: |
+            v3-output/proof.mp4
+            v3-output/metrics.json
+            v3-output/f0000.png
+            v3-output/f0075.png
+            v3-output/f0149.png
+          retention-days: 5

@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {state,draw} from '../scene.mjs';
+test('absolute time deterministic and clamped',()=>{assert.deepEqual(state(2),state(2));assert.deepEqual(state(-1),state(0));assert.deepEqual(state(6),state(5));assert.notDeepEqual(state(0),state(5));});
+test('geometry produces finite coordinates at all frames',()=>{let count=0;const ctx={fillRect(){},beginPath(){},moveTo(...p){assert.ok(p.every(Number.isFinite));count++;},lineTo(...p){assert.ok(p.every(Number.isFinite));},closePath(){},fill(){},fillText(){}};for(let i=0;i<150;i++)draw(ctx,540,960,i/30);assert.ok(count>1000);});
