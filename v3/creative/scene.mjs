@@ -1,0 +1,14 @@
+import * as T from 'three';
+const w=1080,h=1920;
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(w,h);renderer.setPixelRatio(1);renderer.setClearColor(0x101923);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(40,w/h,.1,100);scene.add(new T.HemisphereLight(0xdceeff,0x34404b,2));
+for(const [x,y,z,p] of [[4,7,4,65],[-4,3,-3,35]]){const l=new T.PointLight(0xffffff,p);l.position.set(x,y,z);scene.add(l);}
+const mat=new T.MeshStandardMaterial({color:0x8ca7b9,metalness:.75,roughness:.28}), wood=new T.MeshStandardMaterial({color:0xc5a77c,roughness:.65});
+function rod(a,b,r,m){const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A);const o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),24),m);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());scene.add(o);}
+// Schematic apparatus, not a claim about regulation dimensions.
+for(const [z,y] of [[-.8,2.5],[.8,1.65]]){rod([-1.5,y,z],[1.5,y,z],.055,wood);for(const x of [-1.5,1.5]){rod([x,0,z],[x,y,z],.065,mat);rod([x,0,z-.45],[x,0,z+.45],.07,mat);}}
+const floor=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshStandardMaterial({color:0x253440,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.08;scene.add(floor);
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d');
+function text(s,x,y,size,color='#f4f7fa',weight=600){c.fillStyle=color;c.font=`${weight} ${size}px Arial`;c.fillText(s,x,y);}
+function ease(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
+window.draw=(shot,frame)=>{const t=frame/30,u=ease(t/4);c.fillStyle='#101923';c.fillRect(0,0,w,h);if(shot!=='explanation'){const a=shot==='opening'?.65-u*.65:-.45+u*.45;camera.position.set(Math.sin(a)*7,3.2-u*.4,Math.cos(a)*7);camera.lookAt(0,1.3,0);renderer.render(scene,camera);c.drawImage(renderer.domElement,0,0);const g=c.createLinearGradient(0,0,0,650);g.addColorStop(0,'#101923');g.addColorStop(1,'#10192300');c.fillStyle=g;c.fillRect(0,0,w,650);text('GYMNASTICS / VISUAL STUDY',80,155,32,'#a8c9dc');text(shot==='opening'?'Two bars.':'One continuous',80,260,88);text(shot==='opening'?'Different heights.':'sequence.',80,360,88);text('Illustrative reconstruction',80,1790,32,'#b7c7d1',400);}else{ text('THE APPARATUS',80,180,34,'#a8c9dc');text('Height changes',80,300,84);text('the movement.',80,395,84);for(const [i,y] of [[0,820],[1,1170]]){c.strokeStyle='#a8c9dc';c.lineWidth=12;c.beginPath();c.moveTo(130,y);c.lineTo(130+820*ease((t-i*.35)/1.3),y);c.stroke();text(i?'LOW BAR':'HIGH BAR',130,y-45,40);}c.strokeStyle='#e7b775';c.lineWidth=5;c.setLineDash([14,12]);c.beginPath();c.moveTo(850,840);c.lineTo(850,1150);c.stroke();c.setLineDash([]);text('Relative height • schematic',80,1730,36,'#b7c7d1',400);}};

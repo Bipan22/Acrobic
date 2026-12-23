@@ -1,0 +1,114 @@
+name: V3 creative benchmark
+on:
+  push:
+    branches: ['dev/v3']
+    paths: ['v3/creative/**', '.github/workflows/v3-creative.yml']
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test v3/creative/plan.test.mjs
+      - id: plan
+        run: |
+          node v3/creative/plan.mjs v3/creative/spec.json
+          echo "matrix=$(node -p 'JSON.stringify(require("./plan.json").bins.map(b=>b.id))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-plan
+          path: plan.json
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        bin: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-plan
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-1.63.0
+      - run: npm install --prefix v3 --no-save --package-lock=false playwright-core@1.63.0 three@0.180.0
+      - run: |
+          v3/node_modules/.bin/playwright-core install chromium-headless-shell
+          B=$(find ~/.cache/ms-playwright -name chrome-headless-shell -type f | head -1)
+          test -n "$B"
+          if ldd "$B" | grep -q 'not found'; then timeout 300 v3/node_modules/.bin/playwright-core install-deps chromium-headless-shell; fi
+      - id: pin
+        run: echo "ff=$(python -c "import json;print(json.load(open('pins.json'))['ffmpeg']['sha256'][:16])")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: ff
+        with:
+          path: ~/ffmpeg
+          key: ffmpeg-${{ steps.pin.outputs.ff }}
+      - if: steps.ff.outputs.cache-hit != 'true'
+        run: |
+          read -r URL SHA < <(python -c "import json;p=json.load(open('pins.json'))['ffmpeg'];print(p['url'],p['sha256'])")
+          mkdir -p ~/ffmpeg
+          bash scripts/fetch.sh "$URL" /tmp/ffmpeg.tar.xz "$SHA"
+          tar xf /tmp/ffmpeg.tar.xz -C ~/ffmpeg --strip-components=1
+      - run: echo "$HOME/ffmpeg/bin" >> "$GITHUB_PATH"
+      - run: node v3/creative/render.mjs ${{ matrix.bin }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: segment-${{ matrix.bin }}
+          path: segments/
+          retention-days: 2
+  assemble:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-plan
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: segment-*
+          path: segments
+          merge-multiple: true
+      - id: pin
+        run: echo "ff=$(python -c "import json;print(json.load(open('pins.json'))['ffmpeg']['sha256'][:16])")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: ff
+        with:
+          path: ~/ffmpeg
+          key: ffmpeg-${{ steps.pin.outputs.ff }}
+      - if: steps.ff.outputs.cache-hit != 'true'
+        run: |
+          read -r URL SHA < <(python -c "import json;p=json.load(open('pins.json'))['ffmpeg'];print(p['url'],p['sha256'])")
+          mkdir -p ~/ffmpeg
+          bash scripts/fetch.sh "$URL" /tmp/ffmpeg.tar.xz "$SHA"
+          tar xf /tmp/ffmpeg.tar.xz -C ~/ffmpeg --strip-components=1
+      - run: echo "$HOME/ffmpeg/bin" >> "$GITHUB_PATH"
+      - run: |
+          python v3/creative/assemble.py
+          ffmpeg -v error -f concat -safe 0 -i concat.txt -c copy -movflags +faststart production.mp4
+          ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,width,height,r_frame_rate -of json production.mp4 > probe.json
+          python -c 'import json;p=json.load(open("plan.json"));s=json.load(open("probe.json"))["streams"][0];assert int(s["nb_read_frames"])==p["frames"] and s["width"]==p["width"] and s["height"]==p["width"]*16//9 and s["r_frame_rate"]=="30/1"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-proof
+          path: |
+            production.mp4
+            probe.json
+            plan.json
+            segments/metrics-*.json
+          retention-days: 5

@@ -1,0 +1,1 @@
+{"fps":30,"width":1080,"shots":[{"id":"opening","renderer":"three","frames":120,"cost_ms":180},{"id":"explanation","renderer":"canvas","frames":120,"cost_ms":35},{"id":"closing","renderer":"three","frames":120,"cost_ms":180}]}
