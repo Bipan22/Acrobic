@@ -1,2 +1,0 @@
-GSAP 3.15.1 (gsap.min.js, CustomEase.min.js) - Copyright GreenSock (Webflow). Free "Standard No Charge" licence,
-commercial use included: https://gsap.com/standard-license . Files are unmodified and keep their headers.

@@ -1,2 +1,0 @@
-d3-geo 3.1.2, d3-array 3.2.5 (ISC, Mike Bostock), topojson-client 3.1.0 (ISC), world-atlas 2.0.2 (ISC; data: Natural
-Earth, public domain). Licence texts beside this file. Files are unmodified.

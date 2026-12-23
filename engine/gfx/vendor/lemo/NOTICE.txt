@@ -1,7 +1,0 @@
-Vendored CODE from Lemo-Opuscar (MIT, LICENSE in this folder), commit 439b98af08b04400f8fd8a8dd19cd773c0c96532:
-  core/render/{page,browser,serve,readcheck,video}.mjs, core/render/mux.sh, core/lib.js, core/audio/sfx.py
-Only code (LICENSE rule 4: MIT) is kept here. Lemo-Opuscar's Markdown docs, STYLE files and image prompts are
-CC BY-NC 4.0 and are NEVER committed to this public repository; a workflow that needs them clones the pinned commit
-into the runner's temp dir at run time (see pins.json "lemo") and never writes them to a release or artifact.
-Changes: none to the vendored files; our own capture tool (engine/gfx/frames.mjs) imports page.mjs/serve.mjs, adds
-transparent PNG capture (omitBackground), frame ranges and the block layout. "Lemo-Opuscar by Lemomo (LemoLab)".
