@@ -1,0 +1,24 @@
+{
+ "stats": {
+  "click": 126,
+  "whoosh": 89,
+  "impact_light": 159,
+  "ui": 17,
+  "cloth": 94,
+  "impact_heavy": 28,
+  "riser": 14,
+  "paper": 73,
+  "metal_hit": 15,
+  "glass": 1,
+  "pen": 59,
+  "typewriter": 36,
+  "room_amb": 30,
+  "fire": 33,
+  "page": 3,
+  "whoosh_soft": 9,
+  "camera": 4,
+  "wood_knock": 12
+ },
+ "total": 802,
+ "built": "2026-12-23"
+}
