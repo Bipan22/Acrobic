@@ -114,7 +114,7 @@ def build(root, cfg=None):
                         emb=True, lit=True, tracking=0.04, rise=0, blur=10)
     layers.append(ts); cues += tk
 
-    labels = [('Oil', 270, 420, 7.7), ('Tempera', 745, 470, 7.95), ('Pastel', 760, 860, 8.2),
+    labels = [('Oil', 270, 420, 7.7), ('Tempera', 745, 470, 7.95), ('Pastel', 760, 880, 8.2),
               ('Cardboard', 290, 940, 8.45)]
     for txt, x, y, st in labels:
         st = min(max(at(txt.lower(), st, lead=0.05), 6.6), D - 1.5)
