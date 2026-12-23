@@ -66,12 +66,20 @@ def cmd_plan(a):
     fv = np.array([features(R, i) for i in range(N)])
     fc = np.array([cost(c, v) for v in fv])
     K = a.chunk
-    chunks = [(s, min(s + K, N)) for s in range(0, N, K)]
-    cc = [float(fc[s:e].sum()) for s, e in chunks]
-    total = sum(cc)
+    total = float(fc.sum())
     procs = 4
     # enough runners that each core has >= a.min_work seconds; never more than the cap
     W = int(max(1, min(a.max_workers, math.ceil(total / (procs * a.min_work)))))
+    # adaptive chunks: at most K frames, and no chunk heavier than ~1/4 of one core's share, so a heavy
+    # shot is cut into single frames and spread over every core of every runner
+    target = max(total / (W * procs * 4), 1e-6)
+    chunks, s0, acc = [], 0, 0.0
+    for i in range(N):
+        if i > s0 and (i - s0 >= K or acc + fc[i] > target):
+            chunks.append((s0, i)); s0, acc = i, 0.0
+        acc += fc[i]
+    chunks.append((s0, N))
+    cc = [float(fc[s:e].sum()) for s, e in chunks]
     loads = [0.0] * W; assign = [[] for _ in range(W)]
     for idx in sorted(range(len(chunks)), key=lambda j: -cc[j]):  # LPT
         w = min(range(W), key=lambda k: loads[k])
@@ -179,10 +187,9 @@ def cmd_assemble(a):
                     '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k',
                     '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-movflags', '+faststart', '-shortest', a.out], check=True)
     enc = time.time() - t0
-    pr = subprocess.run([FF, '-v', 'info', '-i', a.out, '-map', '0:v:0', '-c', 'copy', '-f', 'null', '-'],
-                        capture_output=True, text=True).stderr
-    import re
-    nf = re.findall(r'frame=\s*(\d+)', pr)[-1]
+    pr = subprocess.run([FF, '-v', 'error', '-i', a.out, '-map', '0:v:0', '-c', 'copy', '-f', 'framecrc', '-'],
+                        capture_output=True, text=True).stdout
+    nf = sum(1 for l in pr.splitlines() if l and not l.startswith('#'))
     print(f'final: {a.out} frames={nf} expected={plan["frames"]} encode={enc:.1f}s cues={len(cues)}')
     if int(nf) != plan['frames']: raise SystemExit('frame count mismatch')
     # learn: fit cost coefficients to measured chunk times
