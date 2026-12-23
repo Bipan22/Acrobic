@@ -25,9 +25,10 @@ class Layer:
     rx, ry, rz (degrees), scale, opacity. ppu: pixels of content per world px (2 for 2x text)."""
     def __init__(self, name, content, start=0.0, end=1e9, x=540, y=960, z=0, rx=0, ry=0, rz=0, scale=1.0,
                  opacity=1.0, ppu=1.0, lit=False, shadow=None, mblur=True, dof=True, blur=0.0, additive=False,
-                 cut_in=None):
+                 cut_in=None, role='art'):
         self.name, self.content, self.start, self.end = name, content, start, end
         self.p = dict(x=x, y=y, z=z, rx=rx, ry=ry, rz=rz, scale=scale, opacity=opacity, blur=blur)
+        self.role = role
         self.ppu, self.lit, self.shadow, self.mblur, self.dof, self.additive = ppu, lit, shadow, mblur, dof, additive
 
     def props(self, t):

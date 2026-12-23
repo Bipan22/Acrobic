@@ -32,7 +32,7 @@ def text_layer(name, text, fname, size, color, start, end, x, y, z=0, stagger=0.
             if len(cache) > 4: cache.clear()
             cache[key] = im
         return cache[key], key
-    L = Layer(name, content, start=start, end=end, x=x, y=y, z=z, ppu=g.ss, **kw)
+    L = Layer(name, content, start=start, end=end, x=x, y=y, z=z, ppu=g.ss, role='text', **kw)
     n = sum(1 for c in text if c != ' ')
     ticks = [(start + i * stagger + 0.03, 'tick', {'strength': 0.8}) for i, c in enumerate(text) if c != ' ']
     return L, ticks
@@ -97,11 +97,11 @@ def build(root, cfg=None):
                         rz=K((4.6, 22), (5.7, 0, 'spring')), ppu=framed.shape[1] / FR_W, lit=True,
                         shadow=(26, 16, 0.6)))
     cues += [(5.25, 'impact', {'strength': 0.9}), (5.3, 'paper', {'strength': 0.5})]
-    ts, tk = text_layer('title', 'THE SCREAM', 'anton', 112, '#e7d6bd', 5.7, 99, 540, 1110, z=-2, stagger=0.05,
+    ts, tk = text_layer('title', 'THE SCREAM', 'anton', 104, '#e7d6bd', 5.7, 99, 540, 1025, z=-2, stagger=0.05,
                         emb=True, lit=True, tracking=0.04, rise=0, blur=10)
     layers.append(ts); cues += tk
 
-    labels = [('Oil', 270, 420, 7.7), ('Tempera', 800, 500, 7.95), ('Pastel', 815, 860, 8.2),
+    labels = [('Oil', 270, 420, 7.7), ('Tempera', 745, 470, 7.95), ('Pastel', 760, 880, 8.2),
               ('Cardboard', 290, 940, 8.45)]
     for txt, x, y, st in labels:
         L, tk = text_layer('lab_' + txt, txt, 'inter', 40, '#f6efe4', st, 99, x, y, z=-20, weight=560,

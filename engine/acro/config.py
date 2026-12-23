@@ -20,8 +20,11 @@ FEATURES = {
     'letter_reveals': ('ready', True, 'per-letter fade/rise/blur reveals (off = whole words appear)'),
     'embossed_lettering': ('ready', True, 'lettering lit and pressed into surfaces'),
     'paper_labels': ('ready', True, 'torn paper name labels'),
+    'safe_zone_check': ('ready', True, 'text must stay clear of the Shorts/Reels UI (fails the run if not)'),
+    'pacing_check': ('ready', True, 'flags stretches longer than 3 s with no visible change'),
     # sound
     'sfx': ('ready', True, 'procedural sound effects'),
+    'loudness_target': ('ready', True, 'two-pass loudness to -14 LUFS, true peak -1 dB (matches the refs)'),
     'auto_whoosh': ('ready', True, 'whooshes placed on measured motion peaks'),
     'ticks': ('ready', True, 'tick per revealed letter'),
     'room_tone': ('ready', True, 'quiet bed so the track never drops to digital silence'),
@@ -39,6 +42,7 @@ FEATURES = {
     'threejs_lane': ('planned', False, 'real 3D only for shots that need it'),
 }
 
+SAFE_ZONE = {'x0': 60, 'x1': 950, 'y0': 150, 'y1': 1540}  # 1080x1920: right buttons, bottom caption/title area
 DEFAULT_RENDER = {'width': 1080, 'height': 1920, 'fps': 30, 'crf': 19, 'chunk_frames': 6, 'max_workers': 20}
 
 

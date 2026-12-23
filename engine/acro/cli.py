@@ -61,6 +61,33 @@ def cost(c, fv):
     return c['c0'] * fv[0] + c['c_px'] * fv[1] + c['c_blur'] * fv[2] + c['c_frame'] * fv[3] + c['c_enc'] * fv[4]
 
 
+def safe_zone_violations(film, R):
+    from .film import layer_quad
+    from .config import SAFE_ZONE as Z
+    out, seen = [], set()
+    for i in range(0, film.frames, 3):
+        t = i / film.fps
+        for L in film.layers:
+            if getattr(L, 'role', '') != 'text' or not (L.start <= t < L.end) or L.name in seen: continue
+            if L.props(t)['opacity'] < 0.5: continue
+            q, _, _ = layer_quad(L, t, R._cam(t), (R.ow, R.oh))
+            im, _ = L.image(t)
+            a = im[..., 3]
+            ys, xs = np.where(a > 0.1)
+            if not len(xs): continue
+            h, w = a.shape
+            u0, u1, v0, v1 = xs.min() / w, xs.max() / w, ys.min() / h, ys.max() / h
+            P = lambda u, v: (q[0] * (1 - u) * (1 - v) + q[1] * u * (1 - v) + q[2] * u * v + q[3] * (1 - u) * v)
+            pts = np.array([P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)]) * (1080 / R.ow)
+            if pts[:, 0].min() < Z['x0'] or pts[:, 0].max() > Z['x1'] or pts[:, 1].min() < Z['y0'] or pts[:, 1].max() > Z['y1']:
+                # only flag once the text has settled (moving through the edge during a transition is fine)
+                p0 = L.props(t); p1 = L.props(t + 0.2)
+                if abs(p0['x'] - p1['x']) + abs(p0['y'] - p1['y']) < 2 and sum(abs(R._cam(t)[k] - R._cam(t + 0.2)[k]) for k in ('x', 'y', 'z')) < 5:
+                    out.append(f'{L.name} at {t:.2f}s box x {pts[:, 0].min():.0f}-{pts[:, 0].max():.0f} y {pts[:, 1].min():.0f}-{pts[:, 1].max():.0f}')
+                    seen.add(L.name)
+    return out
+
+
 def cmd_plan(a):
     from .render import Renderer
     m, film = load_job(a.job)
@@ -91,6 +118,11 @@ def cmd_plan(a):
     plan = {'job': a.job, 'frames': N, 'fps': film.fps, 'size': list(film.size), 'chunk': K, 'chunks': chunks,
             'chunk_cost': cc, 'workers': W, 'assign': [sorted(x) for x in assign], 'pred_load': loads,
             'pred_total_cpu_s': total, 'calib': c}
+    if film.features.get('safe_zone_check'):
+        bad = safe_zone_violations(film, R)
+        if bad:
+            for b in bad[:12]: print('SAFE-ZONE', b)
+            raise SystemExit(f'{len(bad)} text layers leave the Shorts safe zone (see SAFE-ZONE lines)')
     json.dump(plan, open(a.out, 'w'))
     np.save(a.out.replace('.json', '_features.npy'), fv)
     heavy = sorted(range(len(cc)), key=lambda j: -cc[j])[:3]
@@ -185,14 +217,21 @@ def cmd_assemble(a):
         cues += [c for c in film.cues if F.get('ticks') or c[1] != 'tick']
     wav = a.out + '.wav'
     sfx.write_wav(wav, sfx.mix(film.duration, cues, tone=F.get('room_tone', True)))
+    af = []
+    if F.get('loudness_target') and cues:
+        m = subprocess.run([FF, '-hide_banner', '-i', wav, '-af', 'loudnorm=I=-14:TP=-1:LRA=11:print_format=json',
+                            '-f', 'null', '-'], capture_output=True, text=True).stderr
+        js = json.loads(m[m.rindex('{'):m.rindex('}') + 1])
+        af = ['-af', 'loudnorm=I=-14:TP=-1:LRA=11:measured_I={input_i}:measured_TP={input_tp}:measured_LRA={input_lra}:'
+                     'measured_thresh={input_thresh}:offset={target_offset}:linear=true'.format(**js)]
     t0 = time.time()
     # join at the raw-frame level: exact frame count, no container timestamp rounding between chunks
     fb = R.ow * R.oh * 3
     enc = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', f'{R.ow}x{R.oh}',
                             '-r', str(film.fps), '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264',
                             '-preset', 'veryfast', '-crf', '19', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
-                            '-c:a', 'aac', '-b:a', '192k', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11',
-                            '-movflags', '+faststart', '-shortest', a.out], stdin=subprocess.PIPE)
+                            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+                            '-color_range', 'tv', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000'] + af + ['-movflags', '+faststart', '-shortest', a.out], stdin=subprocess.PIPE)
     from concurrent.futures import ThreadPoolExecutor
     def dec(i):
         return subprocess.run([FF, '-v', 'error', '-i', files[i], '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'],
@@ -212,6 +251,16 @@ def cmd_assemble(a):
     nf = sum(1 for l in pr.splitlines() if l and not l.startswith('#'))
     print(f'final: {a.out} frames={nf} expected={plan["frames"]} encode={enc:.1f}s cues={len(cues)}')
     if int(nf) != plan['frames']: raise SystemExit('frame count mismatch')
+    # QA: black frames, frozen stretches, loudness
+    q = subprocess.run([FF, '-hide_banner', '-i', a.out, '-vf', 'blackdetect=d=0.3:pix_th=0.06,freezedetect=n=0.003:d=3',
+                        '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    import re
+    blacks = re.findall(r'black_start:([\d.]+) black_end:([\d.]+)', q)
+    freezes = re.findall(r'freeze_start: ([\d.]+)', q)
+    li = re.findall(r'I:\s+(-?[\d.]+) LUFS', q)
+    print(f'QA: black stretches={blacks} frozen>3s starts={freezes} loudness={li[-1] if li else "?"} LUFS')
+    if F.get('pacing_check') and freezes:
+        print('PACING WARNING: nothing moves for 3 s or more at', freezes)
     # learn: fit cost coefficients to measured chunk times
     fv = np.load(a.plan.replace('.json', '_features.npy'))
     X, y = [], []
