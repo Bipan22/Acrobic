@@ -1,0 +1,126 @@
+name: Sound library
+# Builds the real-recording sound library from the free Sonniss #GameAudioGDC bundles (official mirrors) on up
+# to 20 runners, then keeps it in the Actions cache only (the licence forbids re-sharing the raw files).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/sfxlib/**', '.github/workflows/sfx-library.yml']
+  schedule:
+    - cron: '17 3 * * 1'   # weekly touch so the cache is never evicted for being unused
+concurrency: {group: sfxlib, cancel-in-progress: false}
+permissions: {contents: write}
+env: {PIP_DISABLE_PIP_VERSION_CHECK: '1'}
+jobs:
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with: {path: sfxlib, key: sfxlib-v1-x, restore-keys: sfxlib-v1-}
+      - run: ls sfxlib | head; du -sh sfxlib || echo "library missing - run this workflow manually"
+  select:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    outputs: {matrix: '${{ steps.s.outputs.matrix }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install numpy
+      - id: s
+        run: python tools/sfxlib/build.py select --out sel.json --workers 20
+      - uses: actions/upload-artifact@v4
+        with: {name: sfxsel, path: sel.json, retention-days: 1}
+  fetch:
+    needs: select
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.select.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - run: pip install remotezip numpy soundfile==0.13.1 imageio-ffmpeg==0.6.0
+      - uses: actions/download-artifact@v4
+        with: {name: sfxsel}
+      - run: timeout 3000 python tools/sfxlib/build.py fetch --sel sel.json --part ${{ matrix.part }} --out part
+      - uses: actions/cache/save@v4
+        with: {path: part, key: 'sfxpart-${{ matrix.part }}-${{ github.run_id }}'}
+  merge:
+    needs: fetch
+    if: always() && needs.fetch.result != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install numpy && mkdir -p parts
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-0-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/0 || echo "no part 0"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-1-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/1 || echo "no part 1"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-2-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/2 || echo "no part 2"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-3-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/3 || echo "no part 3"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-4-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/4 || echo "no part 4"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-5-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/5 || echo "no part 5"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-6-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/6 || echo "no part 6"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-7-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/7 || echo "no part 7"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-8-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/8 || echo "no part 8"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-9-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/9 || echo "no part 9"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-10-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/10 || echo "no part 10"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-11-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/11 || echo "no part 11"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-12-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/12 || echo "no part 12"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-13-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/13 || echo "no part 13"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-14-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/14 || echo "no part 14"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-15-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/15 || echo "no part 15"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-16-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/16 || echo "no part 16"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-17-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/17 || echo "no part 17"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-18-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/18 || echo "no part 18"'
+      - uses: actions/cache/restore@v4
+        with: {path: part, key: 'sfxpart-19-${{ github.run_id }}'}
+      - run: '[ -d part ] && mv part parts/19 || echo "no part 19"'
+      - run: python tools/sfxlib/build.py merge --parts parts --out sfxlib --stats engine/sfxlib_stats.json && du -sh sfxlib
+      - uses: actions/cache/save@v4
+        with: {path: sfxlib, key: 'sfxlib-v1-${{ github.run_id }}'}
+      - run: |
+          git config user.name acrobic-bot; git config user.email acrobic-bot@users.noreply.github.com
+          git add engine/sfxlib_stats.json && git commit -m "sound library stats [skip ci]" && (git pull --rebase && git push) || true
