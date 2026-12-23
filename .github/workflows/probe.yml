@@ -22,11 +22,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: sudo apt-get install -y -qq espeak-ng >/dev/null && pip install -q kokoro soundfile faster-whisper
+      - run: sudo apt-get install -y -qq espeak-ng >/dev/null && pip install -q torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu && pip install -q kokoro soundfile faster-whisper kokoro-onnx
       - run: timeout 900 python tools/probe/tts_probe.py
       - uses: actions/upload-artifact@v4
         with: {name: tts, path: out/}
   cutout:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +38,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: cutout, path: out/}
   upscale:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

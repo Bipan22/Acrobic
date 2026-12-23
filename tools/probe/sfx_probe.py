@@ -1,19 +1,15 @@
-import time, remotezip, subprocess, os
-URLS = ['https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle1of5.zip']
+import time, remotezip
+URLS = ['https://ftpmirror.your.org/pub/misc/sonniss2019/Sonniss.com%20-%20GDC%202019%20-%20Game%20Audio%20Bundle%20Part%201of8.zip',
+        'https://hippolytus.feralhosting.com/sonniss/Sonniss.com-GDC2024-GameAudioBundle1of9.zip/']
 for u in URLS:
     t = time.time()
     try:
-        with remotezip.RemoteZip(u, headers={'User-Agent': 'Mozilla/5.0'}) as z:
-            names = z.namelist(); print('remotezip OK', len(names), 'entries', round(time.time() - t, 1), 's')
-            wav = sorted([i for i in z.infolist() if i.filename.lower().endswith('.wav')], key=lambda i: i.file_size)[0]
-            t = time.time(); z.extract(wav, '/tmp/x'); print('fetched one file', wav.file_size, 'bytes in', round(time.time() - t, 1), 's')
+        with remotezip.RemoteZip(u.rstrip('/'), headers={'User-Agent': 'Mozilla/5.0'}, timeout=60) as z:
+            wavs = [i for i in z.infolist() if i.filename.lower().endswith('.wav')]
+            print('OK', u.split('/')[2], len(wavs), 'wavs listed in', round(time.time() - t, 1), 's')
+            w = [i for i in wavs if 'whoosh' in i.filename.lower()] or wavs
+            w = sorted(w, key=lambda i: i.file_size)[len(w) // 2]
+            t = time.time(); z.extract(w, '/tmp/x'); el = time.time() - t
+            print('  fetched', w.filename[-70:], round(w.file_size / 1e6, 1), 'MB in', round(el, 1), 's ->', round(w.file_size / 1e6 / max(el, .01), 1), 'MB/s')
     except Exception as e:
-        print('remotezip FAILED', type(e).__name__, str(e)[:200])
-# Google Drive mirror (official, listed on gdc.sonniss.com): time a partial download
-t = time.time()
-p = subprocess.Popen(['gdown', '1XL8zDflfC86Asd4D7G1T5N1DJ6hNLQVc', '-O', '/tmp/p5.zip'],
-                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-try: out = p.communicate(timeout=90)[0]
-except subprocess.TimeoutExpired: p.kill(); out = p.communicate()[0]
-sz = os.path.getsize('/tmp/p5.zip') if os.path.exists('/tmp/p5.zip') else 0
-print('gdrive bytes', sz, 'in', round(time.time() - t, 1), 's'); print(out[-600:])
+        print('FAILED', u.split('/')[2], type(e).__name__, str(e)[:200])

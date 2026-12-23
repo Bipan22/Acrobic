@@ -27,3 +27,13 @@ print('whisper align', round(time.time() - t, 1), 's', len(ww), 'words')
 k = res['am_michael']['words']
 for a, b in list(zip(k, ww))[:12]: print('kokoro', a, '| whisper', b)
 json.dump({'kokoro': res, 'whisper': ww}, open('out/timings.json', 'w'), indent=1)
+
+# kokoro-onnx (no torch) speed check
+import urllib.request
+from kokoro_onnx import Kokoro
+for f, u in [('/tmp/k.onnx', 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx'),
+             ('/tmp/v.bin', 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin')]:
+    urllib.request.urlretrieve(u, f)
+k = Kokoro('/tmp/k.onnx', '/tmp/v.bin'); t = time.time()
+a, sr = k.create(TEXT, voice='am_michael', speed=1.0, lang='en-us'); el = time.time() - t
+sf.write('out/onnx_am_michael.wav', a, sr); print('kokoro-onnx', round(len(a) / sr, 2), 's audio in', round(el, 2), 's ->', round(len(a) / sr / el, 2), 'x realtime')
