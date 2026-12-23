@@ -1,0 +1,29 @@
+name: V3 studio style boards
+on:
+  push:
+    branches: ['dev/v3']
+    paths: ['v3/studio/**','.github/workflows/v3-studio.yml']
+permissions:
+  contents: read
+jobs:
+  boards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test v3/studio/motion.test.mjs v3/director/gate.test.mjs
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-1.63.0
+      - run: npm install --prefix v3 --no-save --package-lock=false playwright-core@1.63.0
+      - run: v3/node_modules/.bin/playwright-core install chromium-headless-shell --with-deps
+      - run: node v3/studio/boards.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-boards
+          path: boards/
+          retention-days: 5

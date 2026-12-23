@@ -1,0 +1,16 @@
+name: V3 director contract
+on:
+  push:
+    branches: [dev/v3]
+    paths: ['v3/director/**', '.github/workflows/v3-director.yml']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test v3/director/gate.test.mjs

@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {progress,track} from './motion.mjs';
+test('bounded absolute time',()=>{assert.equal(progress(-1,0,10),0);assert.equal(progress(10,0,10),1);assert.equal(progress(5,0,10),.875)});test('seek independent',()=>{const k=[[0,0],[10,100],[20,0]];const a=track(5,k);track(18,k);assert.equal(track(5,k),a);assert.equal(track(20,k),0)});test('invalid intervals',()=>{assert.throws(()=>progress(0,1,1));assert.throws(()=>track(0,[[1,0],[0,1]]))});
