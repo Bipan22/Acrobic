@@ -23,20 +23,24 @@ FEATURES = {
     'safe_zone_check': ('ready', True, 'text must stay clear of the Shorts/Reels UI (fails the run if not)'),
     'pacing_check': ('ready', True, 'flags stretches longer than 3 s with no visible change'),
     # sound
-    'sfx': ('ready', True, 'procedural sound effects'),
+    'sfx': ('ready', True, 'real recorded sound effects from the cached library (never the same file twice)'),
+    'procedural_sfx': ('planned', False, 'synthesised effects (retired: owner wants real recordings)'),
     'loudness_target': ('ready', True, 'two-pass loudness to -14 LUFS, true peak -1 dB (matches the refs)'),
     'auto_whoosh': ('ready', True, 'whooshes placed on measured motion peaks'),
-    'ticks': ('ready', True, 'tick per revealed letter'),
-    'room_tone': ('ready', True, 'quiet bed so the track never drops to digital silence'),
+    'ticks': ('ready', True, 'a key sound per revealed letter (typewriter/click recordings)'),
+    'room_tone': ('ready', True, 'quiet room ambience recording under everything'),
     'music': ('planned', False, 'music bed (off by default per owner rule)'),
-    'voiceover': ('planned', False, 'free local TTS narration with word timings'),
+    'voiceover': ('ready', True, 'Kokoro narration from script.txt with word timings and a pronunciation check'),
     'captions': ('planned', False, 'word-timed captions burned or as SRT'),
     # sources / lanes
     'ai_plates': ('ready', True, 'generated photoreal plates and props supplied as job assets'),
     'public_domain_art': ('ready', True, 'museum/public-domain images as assets'),
     'stock_footage': ('planned', False, 'free stock clips (Pexels/Pixabay) trimmed to exact seconds'),
     'flow_clips': ('planned', False, 'owner-generated Flow clips trimmed to exact seconds'),
-    'cutouts': ('planned', False, 'automatic background removal for people/objects (rembg, CPU)'),
+    'cutouts': ('ready', True, 'background removal for people/objects (BiRefNet), set per asset in assets.json'),
+    'upscale': ('ready', True, 'per-asset upscaling (Real-ESRGAN for objects, Lanczos for textures)'),
+    'licence_gate': ('ready', True, 'every asset must say where it came from and its licence'),
+    'change_only_render': ('ready', True, 'reuse already-rendered blocks whose content did not change'),
     'depth_parallax': ('planned', False, 'depth-map 2.5D parallax from one still'),
     'colour_isolation': ('planned', False, 'black-and-white world with one subject in colour'),
     'threejs_lane': ('planned', False, 'real 3D only for shots that need it'),
@@ -55,7 +59,7 @@ def load(job_dir):
     """Returns cfg with keys: features (name->bool), style (dict), render (dict), meta."""
     path = os.path.join(job_dir, 'job.json')
     job = load_json(path) if os.path.exists(path) else {}
-    bad = set(job) - {'style', 'features', 'render', 'title', 'notes', 'overrides'}
+    bad = set(job) - {'style', 'features', 'render', 'title', 'notes', 'overrides', 'voice'}
     if bad: raise SystemExit(f'job.json: unknown keys {sorted(bad)}')
     style = {}
     if job.get('style'):
@@ -71,7 +75,8 @@ def load(job_dir):
     off = [k for k, v in feats.items() if v and FEATURES[k][0] != 'ready']
     if off: raise SystemExit(f'features switched on but not built yet: {off}')
     render = dict(DEFAULT_RENDER); render.update(job.get('render', {}))
-    return {'features': feats, 'style': style, 'render': render, 'title': job.get('title', ''), 'path': job_dir}
+    return {'features': feats, 'style': style, 'render': render, 'title': job.get('title', ''), 'path': job_dir,
+            'voice': job.get('voice', {})}
 
 
 def table():

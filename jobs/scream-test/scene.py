@@ -6,6 +6,8 @@ import os
 import numpy as np, cv2
 from acro.anim import K
 from acro.film import Film, Layer, Camera, Light, load_image
+from acro.prep import asset
+from acro.voice import Timing
 from acro.render import Glow
 from acro.text import Glyphs, letter_reveal, emboss, hex2rgb
 
@@ -42,7 +44,12 @@ def build(root, cfg=None):
     F = (cfg or {}).get('features', {})
     global REVEAL, EMBOSS
     REVEAL = F.get('letter_reveals', True); EMBOSS = F.get('embossed_lettering', True)
-    A = lambda f: os.path.join(root, 'assets', f)
+    A = lambda f: asset(root, f)  # prepared (upscaled / cut out) version when there is one
+    T = Timing(root)
+    def at(word, default, nth=1, after=0.0, lead=0.0):  # picture follows the narration when there is one
+        if not T.ok: return default
+        try: return T.word(word, nth, after).start - lead
+        except KeyError: return default
     plate = load_image(A('wall_plate.png'))
     ppu_plate = plate.shape[1] / PLATE_W
     s = PLATE_W / plate.shape[1]
@@ -50,19 +57,21 @@ def build(root, cfg=None):
 
     # framed painting baked once (static): painting behind the gilt frame's opening
     frame = load_image(A('gold_frame.png'), despill=True)
+    fs = frame.shape[1] / 928.0  # frame geometry below is measured on the 928 px original
     pa = load_image(A('scream.jpg'))
-    il, it, ir, ib = 252, 280, 678, 876
-    ow, oh = ir - il + 16, ib - it + 16
+    il, it, ir, ib = [int(round(v * fs)) for v in (252, 280, 678, 876)]
+    m8 = int(round(8 * fs))
+    ow, oh = ir - il + 2 * m8, ib - it + 2 * m8
     sc = max(ow / pa.shape[1], oh / pa.shape[0])
     pr = cv2.resize(pa, (int(pa.shape[1] * sc) + 1, int(pa.shape[0] * sc) + 1), interpolation=cv2.INTER_AREA)
     y0, x0 = (pr.shape[0] - oh) // 2, (pr.shape[1] - ow) // 2
     framed = np.zeros_like(frame)
-    framed[it - 8:it - 8 + oh, il - 8:il - 8 + ow] = pr[y0:y0 + oh, x0:x0 + ow]
+    framed[it - m8:it - m8 + oh, il - m8:il - m8 + ow] = pr[y0:y0 + oh, x0:x0 + ow]
     # inner shadow cast by the frame lip onto the painting
-    lip = cv2.GaussianBlur(frame[..., 3], (0, 0), 6)
+    lip = cv2.GaussianBlur(frame[..., 3], (0, 0), 6 * fs)
     framed[..., :3] *= (1 - 0.45 * lip * (1 - frame[..., 3]))[..., None]
     framed = frame + framed * (1 - frame[..., 3:4])
-    framed = framed[60:1100, 40:890]  # trim to the frame's alpha bounds
+    framed = framed[int(60 * fs):int(1100 * fs), int(40 * fs):int(890 * fs)]  # trim to the frame's alpha bounds
     FR_W = 600.0
 
     layers, cues = [], []
@@ -74,14 +83,16 @@ def build(root, cfg=None):
             ('Fear', 'playfair_italic', 210, '#d9262b', 0.45, -1280, 900),
             ('could be turned into a', 'inter', 42, '#f3ece2', 0.95, -1140, 500),
             ('Painting?', 'playfair_italic', 118, '#f3ece2', 1.25, -1030, 800)]
+    spoken = {'What if': 'what', 'Fear': 'fear', 'could be turned into a': 'could', 'Painting?': 'painting'}
     for txt, fn, sz, col, st, y, wt in hook:
+        st = at(spoken[txt], st, lead=0.06)
         L, tk = text_layer('hook_' + txt, txt, fn, sz, col, st, 2.75, 540, y, z=-80, weight=wt, stagger=0.05,
                            rise=26, blur=8)
         layers.append(L); cues += tk[:1] + [(st, 'whoosh', {'dur': 0.35, 'strength': 0.35})]
 
     # --- wall world (y around 960) from 2.4 s
     layers.append(Layer('wall', plate, start=1.9, x=540, y=960, z=0, ppu=ppu_plate))
-    t19, tk = text_layer('1893', '1893', 'anton', 150, '#eadbc4', 3.0, 5.4, 540, 470, z=-2, stagger=0.07,
+    t19, tk = text_layer('1893', '1893', 'anton', 150, '#eadbc4', at('1893', 3.0, lead=0.15), 5.4, 540, 470, z=-2, stagger=0.07,
                          emb=True, lit=True, rise=0, blur=10,
                          opacity=K((4.7, 1.0), (5.2, 0.0, 'cubic_in')))
     layers.append(t19); cues += tk
@@ -97,13 +108,14 @@ def build(root, cfg=None):
                         rz=K((4.6, 22), (5.7, 0, 'spring')), ppu=framed.shape[1] / FR_W, lit=True,
                         shadow=(26, 16, 0.6)))
     cues += [(5.25, 'impact', {'strength': 0.9}), (5.3, 'paper', {'strength': 0.5})]
-    ts, tk = text_layer('title', 'THE SCREAM', 'anton', 104, '#e7d6bd', 5.7, 99, 540, 1025, z=-2, stagger=0.05,
+    ts, tk = text_layer('title', 'THE SCREAM', 'anton', 104, '#e7d6bd', min(at('scream', 5.7, lead=0.3), 6.2), 99, 540, 1025, z=-2, stagger=0.05,
                         emb=True, lit=True, tracking=0.04, rise=0, blur=10)
     layers.append(ts); cues += tk
 
     labels = [('Oil', 270, 420, 7.7), ('Tempera', 745, 470, 7.95), ('Pastel', 760, 880, 8.2),
               ('Cardboard', 290, 940, 8.45)]
     for txt, x, y, st in labels:
+        st = min(max(at(txt.lower(), st, lead=0.05), 6.6), 8.6)
         L, tk = text_layer('lab_' + txt, txt, 'inter', 40, '#f6efe4', st, 99, x, y, z=-20, weight=560,
                            stagger=0.035, rise=10, blur=5)
         layers.append(L); cues += tk[:2]

@@ -1,18 +1,27 @@
 name: Render
+# voice first -> (assets prepared in parallel) -> plan (fingerprint every frame, reuse unchanged blocks)
+# -> render only changed blocks on up to 20 runners  ||  sound design from real recordings (in parallel)
+# -> join by stream copy + mux -> QA. Every stage caches its results, so an edit redoes only what it touches.
 on:
   push:
     branches: [main]
-    paths: ['jobs/**', 'engine/acro/**', 'assets/**', 'tests/**', 'requirements.txt', '.github/workflows/render.yml']
+    paths: ['jobs/**', 'engine/acro/**', 'engine/styles/**', 'assets/**', 'tests/**', 'requirements*.txt', '.github/workflows/render.yml']
   workflow_dispatch:
     inputs:
       job: {description: 'job folder under jobs/ (default: jobs/ACTIVE)', required: false}
+      fresh: {description: 'ignore caches and render everything', type: boolean, default: false}
 concurrency: {group: render, cancel-in-progress: true}
-permissions: {contents: write}
+permissions: {contents: write, actions: write}
 env: {PYTHONPATH: engine, PIP_DISABLE_PIP_VERSION_CHECK: '1'}
 jobs:
-  plan:
+  setup:
     runs-on: ubuntu-latest
-    outputs: {matrix: '${{ steps.p.outputs.matrix }}', job: '${{ steps.j.outputs.job }}'}
+    outputs:
+      job: ${{ steps.j.outputs.job }}
+      slug: ${{ steps.j.outputs.slug }}
+      voice: ${{ steps.j.outputs.voice }}
+      prep_matrix: ${{ steps.p.outputs.matrix }}
+      need_prep: ${{ steps.p.outputs.need_prep }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,14 +30,99 @@ jobs:
       - id: j
         run: |
           J="${{ inputs.job }}"; [ -z "$J" ] && J=$(cat jobs/ACTIVE)
-          echo "job=jobs/$J" >> "$GITHUB_OUTPUT"
+          echo "job=jobs/$J" >> "$GITHUB_OUTPUT"; echo "slug=$J" >> "$GITHUB_OUTPUT"
+          V=$(python -c "from acro import config; c=config.load('jobs/$J'); import os; print('true' if c['features'].get('voiceover') and os.path.exists('jobs/$J/script.txt') else 'false')")
+          echo "voice=$V" >> "$GITHUB_OUTPUT"
       - run: python -m unittest tests.test_engine -v
+      - uses: actions/cache/restore@v4
+        if: ${{ !inputs.fresh }}
+        with: {path: prepcache, key: 'prep-${{ steps.j.outputs.slug }}-x', restore-keys: 'prep-${{ steps.j.outputs.slug }}-'}
       - id: p
-        run: python -m acro.cli plan --job ${{ steps.j.outputs.job }} --out plan.json --matrix
+        run: python -m acro.cli prep --job ${{ steps.j.outputs.job }} --cache prepcache --matrix
+
+  voice:
+    needs: setup
+    if: needs.setup.outputs.voice == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - run: pip install -r requirements.txt -r requirements-voice.txt && pip freeze | grep -iE 'kokoro|onnx|whisper|ctranslate'
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/acro-models, key: models-kokoro-v1.0-whisper-small.en}
+      - uses: actions/cache/restore@v4
+        if: ${{ !inputs.fresh }}
+        with: {path: voicecache, key: 'voice-${{ needs.setup.outputs.slug }}-x', restore-keys: 'voice-${{ needs.setup.outputs.slug }}-'}
+      - run: python -m acro.cli voice --job ${{ needs.setup.outputs.job }} --cache voicecache
+      - uses: actions/cache/save@v4
+        with: {path: voicecache, key: 'voice-${{ needs.setup.outputs.slug }}-${{ github.run_id }}-${{ github.run_attempt }}'}
       - uses: actions/upload-artifact@v4
-        with: {name: plan, path: 'plan*', retention-days: 3}
+        with: {name: voice, path: '${{ needs.setup.outputs.job }}/voice/', retention-days: 3}
+
+  prep:
+    needs: setup
+    if: needs.setup.outputs.need_prep == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix: ${{ fromJson(needs.setup.outputs.prep_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - run: pip install -r requirements.txt -r requirements-prep.txt && pip freeze | grep -iE 'torch|spandrel|rembg|onnx'
+      - uses: actions/cache@v4
+        with: {path: ~/.u2net, key: models-rembg-birefnet}
+      - uses: actions/cache/restore@v4
+        if: ${{ !inputs.fresh }}
+        with: {path: prepcache, key: 'prep-${{ needs.setup.outputs.slug }}-x', restore-keys: 'prep-${{ needs.setup.outputs.slug }}-'}
+      - run: python -m acro.cli prep --job ${{ needs.setup.outputs.job }} --cache prepcache --part ${{ matrix.part }} --of ${{ strategy.job-total }} --out prepout
+      - uses: actions/upload-artifact@v4
+        with: {name: 'prep-${{ matrix.part }}', path: prepout/, retention-days: 2, if-no-files-found: ignore}
+
+  plan:
+    needs: [setup, voice, prep]
+    if: always() && needs.setup.result == 'success' && needs.voice.result != 'failure' && needs.prep.result != 'failure' && needs.voice.result != 'cancelled' && needs.prep.result != 'cancelled'
+    runs-on: ubuntu-latest
+    outputs: {matrix: '${{ steps.p.outputs.matrix }}', need_render: '${{ steps.p.outputs.need_render }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - run: pip install -r requirements.txt
+      - uses: actions/cache/restore@v4
+        if: ${{ !inputs.fresh }}
+        with: {path: prepcache, key: 'prep-${{ needs.setup.outputs.slug }}-x', restore-keys: 'prep-${{ needs.setup.outputs.slug }}-'}
+      - uses: actions/download-artifact@v4
+        if: needs.setup.outputs.need_prep == 'true'
+        with: {pattern: 'prep-*', merge-multiple: true, path: prepcache}
+      - uses: actions/cache/save@v4
+        if: needs.setup.outputs.need_prep == 'true'
+        with: {path: prepcache, key: 'prep-${{ needs.setup.outputs.slug }}-${{ github.run_id }}-${{ github.run_attempt }}'}
+      - run: python -m acro.cli install --job ${{ needs.setup.outputs.job }} --cache prepcache
+      - uses: actions/download-artifact@v4
+        if: needs.setup.outputs.voice == 'true'
+        with: {name: voice, path: '${{ needs.setup.outputs.job }}/voice'}
+      - uses: actions/cache/restore@v4
+        if: ${{ !inputs.fresh }}
+        with: {path: blockcache, key: 'blocks-${{ needs.setup.outputs.slug }}-x', restore-keys: 'blocks-${{ needs.setup.outputs.slug }}-'}
+      - id: p
+        run: python -m acro.cli plan --job ${{ needs.setup.outputs.job }} --out plan.json --cache blockcache --matrix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jobdata
+          retention-days: 2
+          if-no-files-found: warn
+          path: |
+            plan.json
+            plan_features.npy
+            ${{ needs.setup.outputs.job }}/prepared/
+            ${{ needs.setup.outputs.job }}/voice/
+
   render:
-    needs: plan
+    needs: [setup, plan]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.need_render == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -40,12 +134,14 @@ jobs:
         with: {python-version: '3.12', cache: pip}
       - run: pip install -r requirements.txt
       - uses: actions/download-artifact@v4
-        with: {name: plan}
-      - run: python -m acro.cli work --job ${{ needs.plan.outputs.job }} --plan plan.json --worker ${{ matrix.worker }} --out chunks
+        with: {name: jobdata, path: .}
+      - run: python -m acro.cli work --job ${{ needs.setup.outputs.job }} --plan plan.json --worker ${{ matrix.worker }} --out blocks
       - uses: actions/upload-artifact@v4
-        with: {name: 'chunks-${{ matrix.worker }}', path: chunks/, retention-days: 2, compression-level: 0}
-  assemble:
-    needs: [plan, render]
+        with: {name: 'blocks-${{ matrix.worker }}', path: blocks/, retention-days: 2, compression-level: 0}
+
+  sound:
+    needs: [setup, plan]
+    if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,13 +149,45 @@ jobs:
         with: {python-version: '3.12', cache: pip}
       - run: pip install -r requirements.txt
       - uses: actions/download-artifact@v4
-        with: {name: plan}
+        with: {name: jobdata, path: .}
+      - uses: actions/cache/restore@v4
+        with: {path: sfxlib, key: sfxlib-v1-x, restore-keys: sfxlib-v1-}
+      - run: mkdir -p audio && python -m acro.cli sound --job ${{ needs.setup.outputs.job }} --lib sfxlib --out audio/audio.m4a && cp engine/sfx_history.json audio/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: {name: audio, path: 'audio/*.m4a', retention-days: 1, if-no-files-found: ignore}
+      - uses: actions/upload-artifact@v4
+        with: {name: audio-log, path: 'audio/*.json', retention-days: 7, if-no-files-found: ignore}
+
+  assemble:
+    needs: [setup, plan, render, sound]
+    if: always() && needs.plan.result == 'success' && needs.sound.result == 'success' && (needs.render.result == 'success' || needs.render.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - run: pip install -r requirements.txt
       - uses: actions/download-artifact@v4
-        with: {pattern: 'chunks-*', merge-multiple: true, path: chunks}
-      - run: mkdir -p out && python -m acro.cli assemble --job ${{ needs.plan.outputs.job }} --plan plan.json --chunks chunks --out out/final.mp4 --sheet out/sheet.png && cp chunks/timing_*.json plan.json out/
+        with: {name: jobdata, path: .}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'blocks-*', merge-multiple: true, path: blocks}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'audio*', merge-multiple: true, path: audio}
+      - uses: actions/cache/restore@v4
+        if: ${{ !inputs.fresh }}
+        with: {path: blockcache, key: 'blocks-${{ needs.setup.outputs.slug }}-x', restore-keys: 'blocks-${{ needs.setup.outputs.slug }}-'}
+      - run: |
+          mkdir -p out blockcache blocks
+          A=""; [ -f audio/audio.m4a ] && A="--audio audio/audio.m4a"
+          python -m acro.cli assemble --job ${{ needs.setup.outputs.job }} --plan plan.json --new blocks --cache blockcache --cache-out blockcache_next $A --out out/final.mp4 --sheet out/sheet.png
+          cp plan.json out/; cp audio/*.json out/ 2>/dev/null || true
+      - uses: actions/cache/save@v4
+        with: {path: blockcache_next, key: 'blocks-${{ needs.setup.outputs.slug }}-${{ github.run_id }}-${{ github.run_attempt }}'}
       - uses: actions/upload-artifact@v4
         with: {name: final, path: out/, retention-days: 7}
-      - name: learn render costs
+      - name: learn render costs, remember which sounds were used
         run: |
+          [ -f audio/sfx_history.json ] && cp audio/sfx_history.json engine/sfx_history.json
           git config user.name acrobic-bot; git config user.email acrobic-bot@users.noreply.github.com
-          git add engine/calib.json && git commit -m "calib: learn render costs [skip ci]" && (git pull --rebase && git push) || echo "no calib change"
+          git add engine/calib.json engine/sfx_history.json 2>/dev/null
+          git commit -m "calib + sound history [skip ci]" && (git pull --rebase && git push) || echo "nothing to commit"

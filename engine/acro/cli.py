@@ -90,89 +90,94 @@ def safe_zone_violations(film, R):
 
 def cmd_plan(a):
     from .render import Renderer
+    from . import blocks as B
     m, film = load_job(a.job)
     R = Renderer(film, float(os.environ.get('ACRO_SCALE', '1')))
     c = calib()
     N = film.frames
     fv = np.array([features(R, i) for i in range(N)])
-    fc = np.array([cost(c, v) for v in fv])
-    K = a.chunk
-    total = float(fc.sum())
-    procs = 4
-    # enough runners that each core has >= a.min_work seconds; never more than the cap
-    W = int(max(1, min(a.max_workers, math.ceil(total / (procs * a.min_work)))))
-    # adaptive chunks: at most K frames, and no chunk heavier than ~1/4 of one core's share, so a heavy
-    # shot is cut into single frames and spread over every core of every runner
-    target = max(total / (W * procs * 4), 1e-6)
-    chunks, s0, acc = [], 0, 0.0
-    for i in range(N):
-        if i > s0 and (i - s0 >= K or acc + fc[i] > target):
-            chunks.append((s0, i)); s0, acc = i, 0.0
-        acc += fc[i]
-    chunks.append((s0, N))
-    cc = [float(fc[s:e].sum()) for s, e in chunks]
-    loads = [0.0] * W; assign = [[] for _ in range(W)]
-    for idx in sorted(range(len(chunks)), key=lambda j: -cc[j]):  # LPT
-        w = min(range(W), key=lambda k: loads[k])
-        assign[w].append(idx); loads[w] += cc[idx]
-    plan = {'job': a.job, 'frames': N, 'fps': film.fps, 'size': list(film.size), 'chunk': K, 'chunks': chunks,
-            'chunk_cost': cc, 'workers': W, 'assign': [sorted(x) for x in assign], 'pred_load': loads,
-            'pred_total_cpu_s': total, 'calib': c}
+    fc = np.array([cost(c, v) for v in fv])                  # learned: used to balance runners
+    proxy = np.array([cost(DEFAULT_CALIB, v) for v in fv])  # fixed: decides block cuts (stable across runs)
+    crf = int(film.cfg.get('render', {}).get('crf', 19))
     if film.features.get('safe_zone_check'):
         bad = safe_zone_violations(film, R)
         if bad:
             for b in bad[:12]: print('SAFE-ZONE', b)
             raise SystemExit(f'{len(bad)} text layers leave the Shorts safe zone (see SAFE-ZONE lines)')
+    t0 = time.time()
+    sigs = {id(L): B.layer_signature(L, film.duration) for L in film.layers}
+    fps_list = B.frame_fingerprints(film, R, sigs)
+    gd = B.global_digest(film, R, crf)
+    blocks = B.make_blocks(proxy, a.tmax)
+    keys = B.block_keys(gd, blocks, fps_list)
+    cached = set()
+    if a.cache and os.path.isdir(a.cache):
+        cached = {f[:-4] for f in os.listdir(a.cache) if f.endswith('.mp4')}
+    bc = [float(fc[s:e].sum()) + c['c_enc'] * 2 for s, e in blocks]
+    todo = [j for j, k in enumerate(keys) if k not in cached]
+    total = float(sum(bc[j] for j in todo))
+    procs = 4
+    W = 0 if not todo else int(max(1, min(a.max_workers, len(todo), math.ceil(total / (procs * a.min_work)))))
+    loads = [0.0] * W; assign = [[] for _ in range(W)]
+    for idx in sorted(todo, key=lambda j: -bc[j]):  # LPT: heaviest first onto the least-loaded runner
+        w = min(range(W), key=lambda k: loads[k])
+        assign[w].append(idx); loads[w] += bc[idx]
+    plan = {'job': a.job, 'frames': N, 'fps': film.fps, 'size': [R.ow, R.oh], 'crf': crf, 'blocks': blocks,
+            'keys': keys, 'block_cost': bc, 'todo': todo, 'workers': W, 'assign': [sorted(x) for x in assign],
+            'pred_load': loads, 'pred_total_cpu_s': total, 'calib': c}
     json.dump(plan, open(a.out, 'w'))
     np.save(a.out.replace('.json', '_features.npy'), fv)
-    heavy = sorted(range(len(cc)), key=lambda j: -cc[j])[:3]
-    print(f'frames={N} chunks={len(chunks)} workers={W} pred_cpu={total:.1f}s '
-          f'pred_per_runner={max(loads):.1f}/{min(loads):.1f}s (max/min, before /{procs} cores) '
-          f'heaviest_chunks={[(chunks[j], round(cc[j], 2)) for j in heavy]}')
+    print(f'frames={N} blocks={len(blocks)} reused={len(blocks) - len(todo)} to_render={len(todo)} workers={W} '
+          f'pred_cpu={total:.1f}s per_runner={max(loads or [0]):.1f}/{min(loads or [0]):.1f}s (max/min) '
+          f'fingerprint={time.time() - t0:.1f}s')
     if a.matrix:
         with open(os.environ.get('GITHUB_OUTPUT', '/dev/null'), 'a') as g:
-            g.write('matrix=' + json.dumps({'worker': list(range(W))}) + '\n')
+            g.write('matrix=' + json.dumps({'worker': list(range(W)) or [0]}) + '\n')
+            g.write(f'need_render={"true" if W else "false"}\n')
 
 
-def _render_chunks(args):
+def _render_blocks(args):
     job, idxs, plan_path, outdir = args
     from .render import Renderer
+    from .blocks import enc_args
     plan = json.load(open(plan_path))
     _, film = load_job(job)
     R = Renderer(film, float(os.environ.get('ACRO_SCALE', '1')))
     log = []
     for idx in idxs:
-        s, e = plan['chunks'][idx]
+        s, e = plan['blocks'][idx]; key = plan['keys'][idx]
         t0 = time.time()
-        p = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s',
-                              f'{R.ow}x{R.oh}', '-r', str(film.fps), '-i', '-', '-c:v', 'libx264', '-preset',
-                              'ultrafast', '-crf', '10', '-g', str(plan['chunk']), '-pix_fmt', 'yuv420p',
-                              '-threads', '1', os.path.join(outdir, f'c{idx:05d}.mkv')], stdin=subprocess.PIPE)
+        tmp = os.path.join(outdir, f'.{key}.mp4'); dst = os.path.join(outdir, f'{key}.mp4')
+        p = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{R.ow}x{R.oh}',
+                              '-r', str(film.fps), '-i', '-'] + enc_args(film.fps, plan['crf']) + [tmp],
+                             stdin=subprocess.PIPE)
         for i in range(s, e):
             p.stdin.write(R.frame(i).tobytes())
         p.stdin.close(); p.wait()
-        if p.returncode: raise SystemExit(f'encode failed chunk {idx}')
-        log.append({'chunk': idx, 'frames': e - s, 'seconds': time.time() - t0})
+        if p.returncode: raise SystemExit(f'encode failed block {idx}')
+        os.replace(tmp, dst)
+        log.append({'block': idx, 'frames': e - s, 'seconds': time.time() - t0})
     return log
 
 
 def cmd_work(a):
     from multiprocessing import Pool
     plan = json.load(open(a.plan))
-    mine = plan['assign'][a.worker]
     os.makedirs(a.out, exist_ok=True)
+    if a.worker >= len(plan['assign']):
+        print('nothing to render'); return
+    mine = plan['assign'][a.worker]
     procs = a.procs or os.cpu_count() or 2
-    # LPT again inside the runner, across its cores
-    cc = plan['chunk_cost']; loads = [0.0] * procs; parts = [[] for _ in range(procs)]
-    for idx in sorted(mine, key=lambda j: -cc[j]):
+    cc = plan['block_cost']; loads = [0.0] * procs; parts = [[] for _ in range(procs)]
+    for idx in sorted(mine, key=lambda j: -cc[j]):  # LPT again across this runner's cores
         k = min(range(procs), key=lambda q: loads[q]); parts[k].append(idx); loads[k] += cc[idx]
     t0 = time.time()
     with Pool(procs) as pool:
-        logs = pool.map(_render_chunks, [(a.job, sorted(p), a.plan, a.out) for p in parts if p])
+        logs = pool.map(_render_blocks, [(a.job, sorted(p), a.plan, a.out) for p in parts if p])
     flat = [x for l in logs for x in l]
-    json.dump({'worker': a.worker, 'wall_s': time.time() - t0, 'procs': procs, 'chunks': flat},
+    json.dump({'worker': a.worker, 'wall_s': time.time() - t0, 'procs': procs, 'blocks': flat},
               open(os.path.join(a.out, f'timing_{a.worker:02d}.json'), 'w'))
-    print(f'worker {a.worker}: {len(mine)} chunks, {sum(x["frames"] for x in flat)} frames, '
+    print(f'worker {a.worker}: {len(mine)} blocks, {sum(x["frames"] for x in flat)} frames, '
           f'wall {time.time() - t0:.1f}s on {procs} procs')
 
 
@@ -202,74 +207,58 @@ def auto_cues(film, R):
 
 
 def cmd_assemble(a):
-    from .render import Renderer
-    from . import sfx
+    import re, shutil
     plan = json.load(open(a.plan))
-    m, film = load_job(a.job)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    files = [os.path.join(a.chunks, f'c{i:05d}.mkv') for i in range(len(plan['chunks']))]
-    miss = [f for f in files if not os.path.exists(f)]
-    if miss: raise SystemExit(f'missing chunks: {miss[:5]}')
-    R = Renderer(film, float(os.environ.get('ACRO_SCALE', '1')))
-    F = film.features
-    cues = auto_cues(film, R)[0] if (F.get('sfx') and F.get('auto_whoosh')) else []
-    if F.get('sfx'):
-        cues += [c for c in film.cues if F.get('ticks') or c[1] != 'tick']
-    wav = a.out + '.wav'
-    sfx.write_wav(wav, sfx.mix(film.duration, cues, tone=F.get('room_tone', True)))
-    af = []
-    if F.get('loudness_target') and cues:
-        m = subprocess.run([FF, '-hide_banner', '-i', wav, '-af', 'loudnorm=I=-14:TP=-1:LRA=11:print_format=json',
-                            '-f', 'null', '-'], capture_output=True, text=True).stderr
-        js = json.loads(m[m.rindex('{'):m.rindex('}') + 1])
-        af = ['-af', 'loudnorm=I=-14:TP=-1:LRA=11:measured_I={input_i}:measured_TP={input_tp}:measured_LRA={input_lra}:'
-                     'measured_thresh={input_thresh}:offset={target_offset}:linear=true'.format(**js)]
     t0 = time.time()
-    # join at the raw-frame level: exact frame count, no container timestamp rounding between chunks
-    fb = R.ow * R.oh * 3
-    enc = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', f'{R.ow}x{R.oh}',
-                            '-r', str(film.fps), '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264',
-                            '-preset', 'veryfast', '-crf', '19', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
-                            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-                            '-color_range', 'tv', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000'] + af + ['-movflags', '+faststart', '-shortest', a.out], stdin=subprocess.PIPE)
-    from concurrent.futures import ThreadPoolExecutor
-    def dec(i):
-        return subprocess.run([FF, '-v', 'error', '-i', files[i], '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'],
-                              capture_output=True, check=True).stdout
-    yb = R.ow * R.oh * 3 // 2
-    with ThreadPoolExecutor(4) as ex:
-        for i, data in enumerate(ex.map(dec, range(len(files)))):
-            s_, e_ = plan['chunks'][i]
-            if len(data) != (e_ - s_) * yb:
-                enc.kill(); raise SystemExit(f'chunk {i} ({s_}-{e_}) has {len(data) / yb:.2f} frames, expected {e_ - s_}')
-            enc.stdin.write(data)
-    enc.stdin.close(); enc.wait()
-    if enc.returncode: raise SystemExit('final encode failed')
-    enc = time.time() - t0
-    pr = subprocess.run([FF, '-v', 'error', '-i', a.out, '-map', '0:v:0', '-c', 'copy', '-f', 'framecrc', '-'],
-                        capture_output=True, text=True).stdout
-    nf = sum(1 for l in pr.splitlines() if l and not l.startswith('#'))
-    print(f'final: {a.out} frames={nf} expected={plan["frames"]} encode={enc:.1f}s cues={len(cues)}')
-    if int(nf) != plan['frames']: raise SystemExit('frame count mismatch')
+    files = []
+    for k in plan['keys']:
+        cands = [os.path.join(d, k + '.mp4') for d in (a.new, a.cache) if d]
+        f = next((c for c in cands if os.path.exists(c)), None)
+        if not f: raise SystemExit(f'missing block {k}')
+        files.append(f)
+    work = os.path.abspath(a.out) + '.parts'
+    os.makedirs(work, exist_ok=True)
+    lst = os.path.join(work, 'list.txt')
+    open(lst, 'w').write(''.join(f"file '{os.path.abspath(f)}'\n" for f in files))
+    vid = os.path.join(work, 'video.mp4')
+    subprocess.run([FF, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', vid], check=True)
+    mux = [FF, '-v', 'error', '-y', '-i', vid]
+    if a.audio and os.path.exists(a.audio):
+        mux += ['-i', a.audio, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-shortest']
+    else:
+        mux += ['-c', 'copy']
+    subprocess.run(mux + ['-movflags', '+faststart', a.out], check=True)
+    join_s = time.time() - t0
+    nf = _count_frames(a.out)
+    print(f'final: {a.out} frames={nf} expected={plan["frames"]} join+mux={join_s:.1f}s '
+          f'blocks={len(files)} reused={len(files) - len(plan["todo"])}')
+    if nf != plan['frames']: raise SystemExit('frame count mismatch')
     # QA: black frames, frozen stretches, loudness
-    q = subprocess.run([FF, '-hide_banner', '-i', a.out, '-vf', 'blackdetect=d=0.3:pix_th=0.06,freezedetect=n=0.003:d=3',
-                        '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr
-    import re
+    q = subprocess.run([FF, '-hide_banner', '-i', a.out, '-vf', 'blackdetect=d=0.3:pix_th=0.06,freezedetect=n=0.003:d=3']
+                       + (['-af', 'ebur128=peak=true'] if a.audio else []) + ['-f', 'null', '-'],
+                       capture_output=True, text=True).stderr
     blacks = re.findall(r'black_start:([\d.]+) black_end:([\d.]+)', q)
     freezes = re.findall(r'freeze_start: ([\d.]+)', q)
     li = re.findall(r'I:\s+(-?[\d.]+) LUFS', q)
-    print(f'QA: black stretches={blacks} frozen>3s starts={freezes} loudness={li[-1] if li else "?"} LUFS')
-    if F.get('pacing_check') and freezes:
-        print('PACING WARNING: nothing moves for 3 s or more at', freezes)
-    # learn: fit cost coefficients to measured chunk times
+    print(f'QA: black stretches={blacks} frozen>3s starts={freezes} loudness={li[-1] if li else "-"} LUFS')
+    if freezes: print('PACING WARNING: nothing moves for 3 s or more at', freezes)
+    # keep only this video's blocks for the next run's cache
+    if a.cache_out:
+        os.makedirs(a.cache_out, exist_ok=True)
+        for k, f in zip(plan['keys'], files):
+            d = os.path.join(a.cache_out, k + '.mp4')
+            if os.path.abspath(f) != os.path.abspath(d): shutil.copy2(f, d)
+    # learn render costs from measured block times
     fv = np.load(a.plan.replace('.json', '_features.npy'))
     X, y = [], []
-    for tf in sorted(os.listdir(a.chunks)):
-        if tf.startswith('timing_'):
-            for c in json.load(open(os.path.join(a.chunks, tf)))['chunks']:
-                s, e = plan['chunks'][c['chunk']]
-                X.append(fv[s:e].sum(0)); y.append(c['seconds'])
-    if X:
+    for d in [a.new] if a.new and os.path.isdir(a.new) else []:
+        for tf in sorted(os.listdir(d)):
+            if tf.startswith('timing_'):
+                for b in json.load(open(os.path.join(d, tf)))['blocks']:
+                    s, e = plan['blocks'][b['block']]
+                    X.append(fv[s:e].sum(0)); y.append(b['seconds'])
+    if len(X) >= 6:
         X, y = np.array(X), np.array(y)
         c = plan['calib']
         pred = np.array([cost(c, v) for v in X])
@@ -277,20 +266,24 @@ def cmd_assemble(a):
         sol, *_ = np.linalg.lstsq(X / X.max(0).clip(1e-9), y, rcond=None)
         sol = np.clip(sol / X.max(0).clip(1e-9), 0, None)
         keys = ['c0', 'c_px', 'c_blur', 'c_frame', 'c_enc']
-        new = dict(c)
-        npred = X @ sol
-        nerr = float(np.median(np.abs(npred - y) / np.maximum(y, 1e-3)))
+        new = dict(c); nerr = float(np.median(np.abs(X @ sol - y) / np.maximum(y, 1e-3)))
         if nerr < err:
             for k_, v in zip(keys, sol): new[k_] = float(0.5 * c[k_] + 0.5 * v) if c.get('runs') else float(v)
         new['runs'] = int(c.get('runs', 0)) + 1
         json.dump(new, open(CALIB, 'w'), indent=1)
         print(f'cost model: median error before {err * 100:.0f}% -> fitted {nerr * 100:.0f}% '
-              f'(chunks={len(y)}, measured cpu={y.sum():.1f}s, predicted={pred.sum():.1f}s)')
+              f'(blocks={len(y)}, measured cpu={y.sum():.1f}s, predicted={pred.sum():.1f}s)')
     if a.sheet:
         n = plan['frames']
         sel = '+'.join(f'eq(n\\,{int(n * k / 12)})' for k in range(12))
         subprocess.run([FF, '-v', 'error', '-y', '-i', a.out, '-vf', f"select='{sel}',scale=270:-2,tile=6x2",
                         '-frames:v', '1', '-update', '1', a.sheet], check=True)
+
+
+def _count_frames(path):
+    pr = subprocess.run([FF, '-v', 'error', '-i', path, '-map', '0:v:0', '-c', 'copy', '-f', 'framecrc', '-'],
+                        capture_output=True, text=True).stdout
+    return sum(1 for l in pr.splitlines() if l and not l.startswith('#'))
 
 
 def cmd_preview(a):
@@ -306,6 +299,75 @@ def cmd_preview(a):
         print(f'frame {i} ({t:.2f}s) {time.time() - t0:.3f}s warps={R.stats["warps"]}')
 
 
+def cmd_prep(a):
+    from . import prep, config
+    job = os.path.abspath(a.job)
+    cfg = config.load(job)
+    if cfg['features'].get('licence_gate'):
+        bad = prep.licence_problems(job)
+        if bad: raise SystemExit(f'assets without source/licence in assets.json: {bad}')
+    T = prep.tasks(job)
+    have = set(os.listdir(a.cache)) if a.cache and os.path.isdir(a.cache) else set()
+    todo = [t for t in T if t['key'] + '.png' not in have]
+    if a.matrix:
+        W = min(len(todo), a.max_workers)
+        with open(os.environ.get('GITHUB_OUTPUT', '/dev/null'), 'a') as g:
+            g.write('matrix=' + json.dumps({'part': list(range(W)) or [0]}) + '\n')
+            g.write(f'need_prep={"true" if todo else "false"}\n')
+        print(f'prep: {len(T)} prepared assets, {len(todo)} to make on {W} runners')
+        return
+    loads = [0.0] * a.of; parts = [[] for _ in range(a.of)]
+    for t in sorted(todo, key=lambda t: -t['cost']):
+        k = min(range(a.of), key=lambda q: loads[q]); parts[k].append(t); loads[k] += t['cost']
+    os.makedirs(a.out, exist_ok=True)
+    for t in parts[a.part]:
+        print(f"prep {t['name']} {t['ops']} {prep.run_task(job, t, a.out):.1f}s")
+
+
+def cmd_install(a):
+    from . import prep
+    miss = prep.install(os.path.abspath(a.job), a.cache)
+    if miss: raise SystemExit(f'prepared assets missing: {miss}')
+    print('prepared assets installed')
+
+
+def cmd_voice(a):
+    from . import voice, config
+    job = os.path.abspath(a.job)
+    cfg = config.load(job)
+    if not os.path.exists(os.path.join(job, 'script.txt')) or not cfg['features'].get('voiceover'):
+        print('no narration for this job'); return
+    t = voice.build(job, cfg.get('voice'), a.cache, a.models, os.path.join(job, 'voice'))
+    if t['mismatches'] and a.strict:
+        raise SystemExit('narration does not match the script (see PRONUNCIATION CHECK lines); fix spelling or respell')
+
+
+def cmd_sound(a):
+    from .render import Renderer
+    from . import sound
+    m, film = load_job(a.job)
+    F = film.features
+    vo = os.path.join(os.path.abspath(a.job), 'voice', 'vo.wav')
+    if not F.get('sfx') and not os.path.exists(vo):
+        print('no sound for this job'); return
+    if F.get('sfx'):
+        R = Renderer(film, 0.25)
+        auto = auto_cues(film, R)[0] if F.get('auto_whoosh') else []
+        film.cues = [c for c in list(film.cues) + auto if F.get('ticks') or c[1] not in ('tick', 'type')]
+    else:
+        film.cues = []
+    wav = a.out + '.wav'
+    if F.get('sfx'):
+        log = sound.render(film, a.lib, vo, wav, os.path.basename(os.path.abspath(a.job)), use_history=not a.no_history)
+    else:
+        log = sound.render_voice_only(film, vo, wav)
+    js = sound.loudness(FF, wav, a.out) if F.get('loudness_target') else None
+    json.dump(log, open(a.out + '.cues.json', 'w'), indent=0)
+    cats = {}
+    for x in log: cats[x['cat']] = cats.get(x['cat'], 0) + 1
+    print(f'sound: {len(log)} sounds, all different recordings: {cats}; input loudness {js and js["input_i"]} LUFS')
+
+
 def cmd_features(a):
     from . import config
     print(config.table())
@@ -317,18 +379,28 @@ def cmd_features(a):
 def main():
     ap = argparse.ArgumentParser(); sp = ap.add_subparsers(dest='cmd', required=True)
     p = sp.add_parser('features'); p.add_argument('--job')
+    p = sp.add_parser('prep'); p.add_argument('--job', required=True); p.add_argument('--cache')
+    p.add_argument('--matrix', action='store_true'); p.add_argument('--max-workers', type=int, default=10)
+    p.add_argument('--part', type=int, default=0); p.add_argument('--of', type=int, default=1); p.add_argument('--out', default='prepout')
+    p = sp.add_parser('install'); p.add_argument('--job', required=True); p.add_argument('--cache', required=True)
+    p = sp.add_parser('voice'); p.add_argument('--job', required=True); p.add_argument('--cache', default='voicecache')
+    p.add_argument('--models', default=os.path.expanduser('~/.cache/acro-models')); p.add_argument('--strict', action='store_true')
+    p = sp.add_parser('sound'); p.add_argument('--job', required=True); p.add_argument('--lib', default='sfxlib')
+    p.add_argument('--out', required=True); p.add_argument('--no-history', action='store_true')
     p = sp.add_parser('plan'); p.add_argument('--job', required=True); p.add_argument('--out', default='plan.json')
-    p.add_argument('--chunk', type=int, default=6); p.add_argument('--max-workers', type=int, default=20)
+    p.add_argument('--tmax', type=float, default=1.5); p.add_argument('--max-workers', type=int, default=20)
+    p.add_argument('--cache', help='folder of already-rendered blocks (restored cache)')
     p.add_argument('--min-work', type=float, default=2.0); p.add_argument('--matrix', action='store_true')
     p = sp.add_parser('work'); p.add_argument('--job', required=True); p.add_argument('--plan', required=True)
     p.add_argument('--worker', type=int, required=True); p.add_argument('--out', required=True)
     p.add_argument('--procs', type=int, default=0)
     p = sp.add_parser('assemble'); p.add_argument('--job', required=True); p.add_argument('--plan', required=True)
-    p.add_argument('--chunks', required=True); p.add_argument('--out', required=True); p.add_argument('--sheet')
+    p.add_argument('--new', help='blocks rendered in this run'); p.add_argument('--cache', help='blocks from earlier runs')
+    p.add_argument('--audio'); p.add_argument('--cache-out'); p.add_argument('--out', required=True); p.add_argument('--sheet')
     p = sp.add_parser('preview'); p.add_argument('--job', required=True); p.add_argument('--out', default='preview')
     p.add_argument('--scale', type=float, default=0.5); p.add_argument('--times', type=float, nargs='+', required=True)
     a = ap.parse_args()
-    {'features': cmd_features, 'plan': cmd_plan, 'work': cmd_work, 'assemble': cmd_assemble, 'preview': cmd_preview}[a.cmd](a)
+    {'features': cmd_features, 'prep': cmd_prep, 'install': cmd_install, 'voice': cmd_voice, 'sound': cmd_sound, 'plan': cmd_plan, 'work': cmd_work, 'assemble': cmd_assemble, 'preview': cmd_preview}[a.cmd](a)
 
 
 if __name__ == '__main__':

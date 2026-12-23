@@ -1,2 +1,15 @@
-{"title": "Style test: the gallery wall", "style": "gallery-noir",
- "features": {"motion_blur": true, "sfx": true, "halftone": true}}
+{
+ "title": "Style test: the gallery wall",
+ "style": "gallery-noir",
+ "features": {
+  "motion_blur": true,
+  "sfx": true,
+  "halftone": true,
+  "voiceover": true
+ },
+ "voice": {
+  "voice": "am_michael",
+  "speed": 1.08,
+  "lang": "en-us"
+ }
+}
