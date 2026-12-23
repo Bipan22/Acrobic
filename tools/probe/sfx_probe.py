@@ -11,7 +11,7 @@ for u in URLS:
         print('remotezip FAILED', type(e).__name__, str(e)[:200])
 # Google Drive mirror (official, listed on gdc.sonniss.com): time a partial download
 t = time.time()
-p = subprocess.Popen(['gdown', '--fuzzy', 'https://drive.google.com/file/d/1XL8zDflfC86Asd4D7G1T5N1DJ6hNLQVc/view', '-O', '/tmp/p5.zip'],
+p = subprocess.Popen(['gdown', '1XL8zDflfC86Asd4D7G1T5N1DJ6hNLQVc', '-O', '/tmp/p5.zip'],
                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 try: out = p.communicate(timeout=90)[0]
 except subprocess.TimeoutExpired: p.kill(); out = p.communicate()[0]

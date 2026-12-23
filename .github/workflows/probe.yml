@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - run: |
           for u in "https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle1of5.zip" \
                    "https://downloads.sonniss.com/Sonniss.com%20-%20GDC%20-%20Game%20Audio%20Bundle%201of5.zip"; do
@@ -18,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - run: sudo apt-get install -y -qq espeak-ng >/dev/null && pip install -q kokoro soundfile faster-whisper
       - run: timeout 900 python tools/probe/tts_probe.py
       - uses: actions/upload-artifact@v4
@@ -26,6 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - run: pip install -q "rembg[cpu]" pillow
       - run: timeout 900 python tools/probe/cutout_probe.py
       - uses: actions/upload-artifact@v4
@@ -34,7 +40,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q spandrel opencv-python-headless
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install -q spandrel opencv-python-headless
       - run: timeout 1200 python tools/probe/upscale_probe.py
       - uses: actions/upload-artifact@v4
         with: {name: upscale, path: out/}
