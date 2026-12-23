@@ -1,5 +1,5 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
-torch
-torchvision
-spandrel
-rembg[cpu]
+torch==2.16.0
+torchvision==0.29.2
+spandrel==0.4.2
+rembg[cpu]==2.0.69

@@ -217,7 +217,8 @@ def cmd_assemble(a):
         f = next((c for c in cands if os.path.exists(c)), None)
         if not f: raise SystemExit(f'missing block {k}')
         files.append(f)
-    work = os.path.abspath(a.out) + '.parts'
+    import tempfile
+    work = tempfile.mkdtemp(prefix='join_')
     os.makedirs(work, exist_ok=True)
     lst = os.path.join(work, 'list.txt')
     open(lst, 'w').write(''.join(f"file '{os.path.abspath(f)}'\n" for f in files))

@@ -46,6 +46,8 @@ def build(root, cfg=None):
     REVEAL = F.get('letter_reveals', True); EMBOSS = F.get('embossed_lettering', True)
     A = lambda f: asset(root, f)  # prepared (upscaled / cut out) version when there is one
     T = Timing(root)
+    D = max(10.0, round(T.duration + 0.35, 2)) if T.ok else 10.0  # the film is as long as its narration
+    E = D - 10.0  # shift for everything keyed to the ending
     def at(word, default, nth=1, after=0.0, lead=0.0):  # picture follows the narration when there is one
         if not T.ok: return default
         try: return T.word(word, nth, after).start - lead
@@ -115,26 +117,26 @@ def build(root, cfg=None):
     labels = [('Oil', 270, 420, 7.7), ('Tempera', 745, 470, 7.95), ('Pastel', 760, 880, 8.2),
               ('Cardboard', 290, 940, 8.45)]
     for txt, x, y, st in labels:
-        st = min(max(at(txt.lower(), st, lead=0.05), 6.6), 8.6)
+        st = min(max(at(txt.lower(), st, lead=0.05), 6.6), D - 1.5)
         L, tk = text_layer('lab_' + txt, txt, 'inter', 40, '#f6efe4', st, 99, x, y, z=-20, weight=560,
                            stagger=0.035, rise=10, blur=5)
         layers.append(L); cues += tk[:2]
 
-    glow = Glow('flash', 8.9, 99, x=540, y=640, radius=K((8.9, 260), (10.0, 1600, 'expo_in')),
-                intensity=K((8.9, 0.0), (9.55, 0.9, 'cubic_in'), (10.0, 1.6, 'linear')), z=-30)
+    glow = Glow('flash', 8.9 + E, 99, x=540, y=640, radius=K((8.9 + E, 260), (D, 1600, 'expo_in')),
+                intensity=K((8.9 + E, 0.0), (9.55 + E, 0.9, 'cubic_in'), (D, 1.6, 'linear')), z=-30)
     layers.append(glow)
     lamp_glow = Glow('lampflare', 2.3, 99, x=lamp[0], y=lamp[1] + 6, radius=60, intensity=0.18, z=-40)
     layers.append(lamp_glow)
-    cues += [(8.7, 'riser', {'dur': 1.3, 'strength': 0.8})]
+    cues += [(8.7 + E, 'riser', {'dur': 1.3, 'strength': 0.8})]
 
     cam = Camera(
-        x=K((0, 540), (8.6, 540), (10, 540)),
+        x=K((0, 540), (8.6 + E, 540), (D, 540)),
         y=K((0, -1100), (2.25, -1100), (2.75, 620, 'expo_inout'), (4.5, 600, 'cubic_inout'), (6.5, 660),
-            (10, 650)),
-        z=K((0, 0), (2.25, 260, 'cubic_out'), (2.75, 200, 'expo_inout'), (7.5, 520, 'linear'),
-            (8.7, 560, 'cubic_inout'), (10, 2050, 'expo_in')),
+            (D, 650)),
+        z=K((0, 0), (2.25, 260, 'cubic_out'), (2.75, 200, 'expo_inout'), (7.5 + E, 520, 'linear'),
+            (8.7 + E, 560, 'cubic_inout'), (D, 2050, 'expo_in')),
         rz=K((0, 0), (2.4, -4), (2.75, 0, 'expo_out')),
         aperture=6.0, focus=0)
     lights = [Light(lamp[0], lamp[1], z=-40, intensity=1.05, ambient=0.32, sx=360, sy=640, drop=420)]
-    return Film(10.0, 30, camera=cam, layers=layers, lights=lights, cues=cues,
+    return Film(D, 30, camera=cam, layers=layers, lights=lights, cues=cues,
                 finish=(cfg or {}).get('style', {}).get('finish') or {'grain': 0.035, 'vignette': 0.42, 'halftone': 0.10}, name='scream-test', cfg=cfg)
