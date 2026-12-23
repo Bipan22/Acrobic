@@ -1,0 +1,40 @@
+name: probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/probe.yml', 'tools/probe/**']
+jobs:
+  sfx-access:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for u in "https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle1of5.zip" \
+                   "https://downloads.sonniss.com/Sonniss.com%20-%20GDC%20-%20Game%20Audio%20Bundle%201of5.zip"; do
+            echo "== $u"; curl -s -o /dev/null -w "status=%{http_code} size=%{size_download}\n" -r 0-99 -A "Mozilla/5.0" "$u"; done
+      - run: pip install remotezip gdown && timeout 300 python tools/probe/sfx_probe.py
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq espeak-ng >/dev/null && pip install -q kokoro soundfile faster-whisper
+      - run: timeout 900 python tools/probe/tts_probe.py
+      - uses: actions/upload-artifact@v4
+        with: {name: tts, path: out/}
+  cutout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q "rembg[cpu]" pillow
+      - run: timeout 900 python tools/probe/cutout_probe.py
+      - uses: actions/upload-artifact@v4
+        with: {name: cutout, path: out/}
+  upscale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q spandrel opencv-python-headless
+      - run: timeout 1200 python tools/probe/upscale_probe.py
+      - uses: actions/upload-artifact@v4
+        with: {name: upscale, path: out/}
