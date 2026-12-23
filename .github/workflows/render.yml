@@ -181,8 +181,9 @@ jobs:
           A=""; [ -f audio/audio.m4a ] && A="--audio audio/audio.m4a"
           python -m acro.cli assemble --job ${{ needs.setup.outputs.job }} --plan plan.json --new blocks --cache blockcache --cache-out blockcache_next $A --out out/final.mp4 --sheet out/sheet.png
           cp plan.json out/; cp audio/*.json out/ 2>/dev/null || true
+          rm -rf blockcache && mv blockcache_next blockcache   # same path as restore: the path is part of the cache version
       - uses: actions/cache/save@v4
-        with: {path: blockcache_next, key: 'blocks-${{ needs.setup.outputs.slug }}-${{ github.run_id }}-${{ github.run_attempt }}'}
+        with: {path: blockcache, key: 'blocks-${{ needs.setup.outputs.slug }}-${{ github.run_id }}-${{ github.run_attempt }}'}
       - uses: actions/upload-artifact@v4
         with: {name: final, path: out/, retention-days: 7}
       - name: learn render costs, remember which sounds were used
