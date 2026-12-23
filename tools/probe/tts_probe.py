@@ -17,7 +17,11 @@ for voice, lang in [('am_michael', 'en-us'), ('am_fenrir', 'en-us'), ('am_onyx',
 from faster_whisper import WhisperModel
 for size in ['base.en', 'small.en']:
     m = WhisperModel(size, device='cpu', compute_type='int8')
-    t = time.time(); segs, _ = m.transcribe('out/am_michael.wav', word_timestamps=True)
+    import numpy as np
+    from scipy.signal import resample_poly
+    wav, sr0 = sf.read('out/am_michael.wav', dtype='float32')
+    wav16 = resample_poly(wav, 2, 3).astype(np.float32)  # 24k -> 16k
+    t = time.time(); segs, _ = m.transcribe(wav16, word_timestamps=True, language='en')
     ww = [[w.word.strip(), round(w.start, 3), round(w.end, 3)] for s in segs for w in s.words]
     print('whisper', size, round(time.time() - t, 1), 's', len(ww), 'words:', ' '.join(w[0] for w in ww))
     print('  first words', ww[:8])

@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q kokoro-onnx soundfile faster-whisper && pip freeze | grep -iE 'kokoro|onnx|whisper|ctranslate|phonem|espeak'
+      - run: pip install -q kokoro-onnx soundfile faster-whisper scipy && pip freeze | grep -iE 'kokoro|onnx|whisper|ctranslate|phonem|espeak'
       - run: timeout 900 python tools/probe/tts_probe.py
       - uses: actions/upload-artifact@v4
         with: {name: tts, path: out/}
