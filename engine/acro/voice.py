@@ -126,12 +126,29 @@ def build(job_dir, vcfg, cache_dir, model_dir, out_dir):
     return timing
 
 
+def estimate(script_path, wps=2.85, gap=0.45):
+    t, lines = 0.15, []
+    for i, l in enumerate(parse_script(script_path)):
+        text = l['text']; words = []
+        for w in text.split():
+            d = max(0.16, 0.055 * len(w.strip('.,?!')) + 0.1) * (2.85 / wps)
+            words.append({'w': w, 'start': round(t, 3), 'end': round(t + d * 0.9, 3)}); t += d
+            if w[-1] in ',;': t += 0.18
+        lines.append({'i': i, 'text': text, 'start': words[0]['start'], 'end': words[-1]['end'], 'words': words})
+        t += l['pause'] if l['pause'] is not None else (gap * 1.6 if l.get('para_before') else gap)
+    return {'duration': round(t, 2), 'lines': lines, 'mismatches': [], 'estimated': True}
+
+
 class Timing:
     """What a scene uses: T = Timing(job_dir); T.line(3).start; T.word('Munch').start; T.duration."""
     def __init__(self, job_dir):
         p = os.path.join(job_dir, 'voice', 'timings.json')
         self.ok = os.path.exists(p)
+        self.estimated = False
         self.d = json.load(open(p)) if self.ok else {'duration': 0, 'lines': []}
+        if not self.ok and os.path.exists(os.path.join(job_dir, 'script.txt')):
+            # no narration yet (local preview): estimate word times from the script so the cut still works
+            self.d = estimate(os.path.join(job_dir, 'script.txt')); self.ok = self.estimated = True
         self.duration = self.d['duration']
 
     class _W:

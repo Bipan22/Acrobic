@@ -1,0 +1,4 @@
+{"name": "arena-spot", "palette": {"ink": "#ece7de", "accent": "#ffcf3a", "hot": "#ff3b2f"},
+ "fonts": {"hook": "anton", "title": "anton", "label": "anton"},
+ "finish": {"grain": 0.03, "vignette": 0.45, "halftone": 0.0},
+ "features": {"halftone": false, "lighting": true, "shadows": true, "glow": true}}

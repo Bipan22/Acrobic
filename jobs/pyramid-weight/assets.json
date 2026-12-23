@@ -1,0 +1,11 @@
+{
+ "arena_plate.png": {
+  "source": "generated for this video (Hark image model), no people",
+  "licence": "own",
+  "upscale": "lanczos2"
+ },
+ "castell.mp4": {
+  "source": "https://www.pexels.com/video/human-pyramid-festival-at-outdoor-event-37360287/ (Video by Carolina Franca from Pexels)",
+  "licence": "Pexels License (free commercial use, no attribution required)"
+ }
+}

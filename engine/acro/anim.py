@@ -29,8 +29,8 @@ class Track:
     def __init__(self, keys):
         self.keys = sorted(keys, key=lambda k: k[0])
         for i in range(1, len(self.keys)):
-            if self.keys[i][0] == self.keys[i - 1][0]:
-                raise ValueError('duplicate key time %s' % self.keys[i][0])
+            if self.keys[i][0] <= self.keys[i - 1][0]:  # keys computed from word times may coincide: nudge
+                self.keys[i] = (self.keys[i - 1][0] + 1e-3,) + tuple(self.keys[i][1:])
 
     def __call__(self, t):
         k = self.keys

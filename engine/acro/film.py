@@ -25,8 +25,9 @@ class Layer:
     rx, ry, rz (degrees), scale, opacity. ppu: pixels of content per world px (2 for 2x text)."""
     def __init__(self, name, content, start=0.0, end=1e9, x=540, y=960, z=0, rx=0, ry=0, rz=0, scale=1.0,
                  opacity=1.0, ppu=1.0, lit=False, shadow=None, mblur=True, dof=True, blur=0.0, additive=False,
-                 cut_in=None, role='art'):
+                 cut_in=None, role='art', screen=False):
         self.name, self.content, self.start, self.end = name, content, start, end
+        self.screen = screen  # True: placed in frame pixels (1080x1920), ignores the camera (full-frame footage, cards)
         self.p = dict(x=x, y=y, z=z, rx=rx, ry=ry, rz=rz, scale=scale, opacity=opacity, blur=blur)
         self.role = role
         self.ppu, self.lit, self.shadow, self.mblur, self.dof, self.additive = ppu, lit, shadow, mblur, dof, additive
@@ -111,6 +112,10 @@ def layer_quad(layer, t, cam, size=(W, H)):
     ww, hh = w / layer.ppu * p['scale'], h / layer.ppu * p['scale']
     loc = np.array([[-ww / 2, -hh / 2, 0], [ww / 2, -hh / 2, 0], [ww / 2, hh / 2, 0], [-ww / 2, hh / 2, 0]])
     R = rot(p['rx'], p['ry'], p['rz'])
+    if getattr(layer, 'screen', False):
+        k = size[0] / W
+        pts = (loc @ R.T)[:, :2] + np.array([p['x'], p['y']])
+        return pts * k, np.full(4, 2400.0), p
     world = loc @ R.T + np.array([p['x'], p['y'], p['z']])
     scr, d = project(cam, world, size)
     return scr, d, p

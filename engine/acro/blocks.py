@@ -59,7 +59,7 @@ def layer_signature(L, duration):
         c = _h(a, b)
     else:
         c = arr_digest(L.content)
-    return _h(c, L.ppu, L.lit, L.shadow, L.mblur, L.dof, L.additive, getattr(L, 'role', ''))
+    return _h(c, L.ppu, L.lit, L.shadow, L.mblur, L.dof, L.additive, getattr(L, 'role', ''), getattr(L, 'screen', False))
 
 
 def global_digest(film, R, crf):

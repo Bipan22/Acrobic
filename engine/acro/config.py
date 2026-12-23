@@ -35,7 +35,7 @@ FEATURES = {
     # sources / lanes
     'ai_plates': ('ready', True, 'generated photoreal plates and props supplied as job assets'),
     'public_domain_art': ('ready', True, 'museum/public-domain images as assets'),
-    'stock_footage': ('planned', False, 'free stock clips (Pexels/Pixabay) trimmed to exact seconds'),
+    'stock_footage': ('ready', False, 'real clips (free licence, credited in assets.json) placed full-frame for the exact seconds the cut needs'),
     'flow_clips': ('planned', False, 'owner-generated Flow clips trimmed to exact seconds'),
     'cutouts': ('ready', True, 'background removal for people/objects (BiRefNet), set per asset in assets.json'),
     'upscale': ('ready', True, 'per-asset upscaling (Real-ESRGAN for objects, Lanczos for textures)'),

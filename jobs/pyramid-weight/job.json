@@ -1,0 +1,16 @@
+{
+ "title": "1 person in this pyramid carries 188 kg",
+ "style": "arena-spot",
+ "features": {
+  "motion_blur": true,
+  "sfx": true,
+  "voiceover": true,
+  "stock_footage": true,
+  "halftone": false
+ },
+ "voice": {
+  "voice": "am_michael",
+  "speed": 1.1,
+  "lang": "en-us"
+ }
+}
