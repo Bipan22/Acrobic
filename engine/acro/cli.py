@@ -174,18 +174,32 @@ def cmd_assemble(a):
     files = [os.path.join(a.chunks, f'c{i:05d}.mkv') for i in range(len(plan['chunks']))]
     miss = [f for f in files if not os.path.exists(f)]
     if miss: raise SystemExit(f'missing chunks: {miss[:5]}')
-    lst = a.out + '.txt'
-    open(lst, 'w').write(''.join(f"file '{os.path.abspath(f)}'\n" for f in files))
     R = Renderer(film, float(os.environ.get('ACRO_SCALE', '1')))
     cues, _ = auto_cues(film, R)
     cues += film.cues
     wav = a.out + '.wav'
     sfx.write_wav(wav, sfx.mix(film.duration, cues))
     t0 = time.time()
-    subprocess.run([FF, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', wav,
-                    '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19',
-                    '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k',
-                    '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-movflags', '+faststart', '-shortest', a.out], check=True)
+    # join at the raw-frame level: exact frame count, no container timestamp rounding between chunks
+    fb = R.ow * R.oh * 3
+    enc = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', f'{R.ow}x{R.oh}',
+                            '-r', str(film.fps), '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264',
+                            '-preset', 'veryfast', '-crf', '19', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
+                            '-c:a', 'aac', '-b:a', '192k', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11',
+                            '-movflags', '+faststart', '-shortest', a.out], stdin=subprocess.PIPE)
+    from concurrent.futures import ThreadPoolExecutor
+    def dec(i):
+        return subprocess.run([FF, '-v', 'error', '-i', files[i], '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'],
+                              capture_output=True, check=True).stdout
+    yb = R.ow * R.oh * 3 // 2
+    with ThreadPoolExecutor(4) as ex:
+        for i, data in enumerate(ex.map(dec, range(len(files)))):
+            s_, e_ = plan['chunks'][i]
+            if len(data) != (e_ - s_) * yb:
+                enc.kill(); raise SystemExit(f'chunk {i} ({s_}-{e_}) has {len(data) / yb:.2f} frames, expected {e_ - s_}')
+            enc.stdin.write(data)
+    enc.stdin.close(); enc.wait()
+    if enc.returncode: raise SystemExit('final encode failed')
     enc = time.time() - t0
     pr = subprocess.run([FF, '-v', 'error', '-i', a.out, '-map', '0:v:0', '-c', 'copy', '-f', 'framecrc', '-'],
                         capture_output=True, text=True).stdout
