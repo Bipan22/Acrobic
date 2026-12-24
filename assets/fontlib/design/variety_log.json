@@ -14,6 +14,48 @@
    "transitions": [
     "camera-dolly"
    ]
+  },
+  {
+   "slug": "pyramid-weight",
+   "when": "2026-12-24 07:22 UTC",
+   "fonts": [
+    "alfaslabone",
+    "martianmono",
+    "leaguegothic",
+    "permanentmarker",
+    "prata",
+    "bodonimoda",
+    "jetbrainsmono",
+    "antonio",
+    "hankengrotesk",
+    "spacegrotesk",
+    "caveat",
+    "instrumentserif"
+   ],
+   "palette": "natural-plates-per-world",
+   "worlds": [
+    "living-photograph",
+    "xray-cutaway",
+    "police-lineup",
+    "macro-tabletop",
+    "telestrator",
+    "galton-board",
+    "dial-macro",
+    "thermal-camera",
+    "gym-barbells",
+    "transit-map",
+    "real-footage",
+    "colour-isolation"
+   ],
+   "transitions": [
+    "crash-pullback",
+    "scan-wipe",
+    "drop-in",
+    "whip",
+    "light-bloom-match-cut",
+    "freeze-draw-on",
+    "hand-wipe"
+   ]
   }
  ]
 }
