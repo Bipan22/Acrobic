@@ -92,6 +92,14 @@ def cmd_plan(a):
     from .render import Renderer
     from . import blocks as B
     m, film = load_job(a.job)
+    from . import variety
+    slug = os.path.basename(os.path.normpath(a.job))
+    look = json.load(open(os.path.join(a.job, 'job.json'))).get('look')
+    verr = variety.check(slug, look)
+    if verr:
+        for e in verr: print('VARIETY', e)
+        raise SystemExit('this video repeats the look of recent videos (see VARIETY lines): change fonts, palette, worlds or transitions')
+    print('variety: look is new vs the log')
     R = Renderer(film, float(os.environ.get('ACRO_SCALE', '1')))
     c = calib()
     N = film.frames
@@ -125,6 +133,7 @@ def cmd_plan(a):
     plan = {'job': a.job, 'frames': N, 'fps': film.fps, 'size': [R.ow, R.oh], 'crf': crf, 'blocks': blocks,
             'keys': keys, 'block_cost': bc, 'todo': todo, 'workers': W, 'assign': [sorted(x) for x in assign],
             'pred_load': loads, 'pred_total_cpu_s': total, 'calib': c}
+    plan['slug'], plan['look'] = slug, look
     json.dump(plan, open(a.out, 'w'))
     np.save(a.out.replace('.json', '_features.npy'), fv)
     print(f'frames={N} blocks={len(blocks)} reused={len(blocks) - len(todo)} to_render={len(todo)} workers={W} '
@@ -243,6 +252,10 @@ def cmd_assemble(a):
     freezes = re.findall(r'freeze_start: ([\d.]+)', q)
     li = re.findall(r'I:\s+(-?[\d.]+) LUFS', q)
     print(f'QA: black stretches={blacks} frozen>3s starts={freezes} loudness={li[-1] if li else "-"} LUFS')
+    if plan.get('look'):
+        from . import variety
+        variety.record(plan['slug'], plan['look'], time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime()))
+        print('variety: look recorded for', plan['slug'])
     if freezes: print('PACING WARNING: nothing moves for 3 s or more at', freezes)
     # keep only this video's blocks for the next run's cache
     if a.cache_out:

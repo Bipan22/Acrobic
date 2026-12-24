@@ -59,7 +59,7 @@ def load(job_dir):
     """Returns cfg with keys: features (name->bool), style (dict), render (dict), meta."""
     path = os.path.join(job_dir, 'job.json')
     job = load_json(path) if os.path.exists(path) else {}
-    bad = set(job) - {'style', 'features', 'render', 'title', 'notes', 'overrides', 'voice'}
+    bad = set(job) - {'style', 'features', 'render', 'title', 'notes', 'overrides', 'voice', 'look'}
     if bad: raise SystemExit(f'job.json: unknown keys {sorted(bad)}')
     style = {}
     if job.get('style'):

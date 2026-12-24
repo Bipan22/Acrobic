@@ -1,11 +1,63 @@
 {
- "arena_plate.png": {
-  "source": "generated for this video (Hark image model), no people",
-  "licence": "own",
-  "upscale": "lanczos2"
- },
  "castell.mp4": {
   "source": "https://www.pexels.com/video/human-pyramid-festival-at-outdoor-event-37360287/ (Video by Carolina Franca from Pexels)",
   "licence": "Pexels License (free commercial use, no attribution required)"
+ },
+ "pyramid.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own",
+  "upscale": "esrgan2"
+ },
+ "macro_hand.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own",
+  "upscale": "esrgan2"
+ },
+ "xray_pyr.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own",
+  "upscale": "esrgan2"
+ },
+ "lineup_wall.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own",
+  "upscale": "esrgan2"
+ },
+ "floor.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own",
+  "upscale": "esrgan2"
+ },
+ "galton.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own",
+  "upscale": "esrgan2"
+ },
+ "barbells.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own",
+  "upscale": "esrgan2"
+ },
+ "scale_dial.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own",
+  "upscale": "esrgan2"
+ },
+ "metro_wall.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own",
+  "upscale": "esrgan2"
+ },
+ "plate_top.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own"
+ },
+ "plate_side.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own"
+ },
+ "hand_palm.png": {
+  "source": "generated for this video (Hark image model)",
+  "licence": "own"
  }
 }

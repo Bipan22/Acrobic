@@ -1,0 +1,418 @@
+[
+ {
+  "topic": "the physics of a human pyramid: how castellers balance load",
+  "topic_tags": [
+   "body",
+   "culture",
+   "engineering",
+   "history",
+   "how it works",
+   "physics",
+   "sport"
+  ],
+  "moods": [
+   "curious",
+   "precise"
+  ],
+  "primary_world": "xray-cutaway",
+  "worlds": [
+   "xray-cutaway",
+   "schematic-overlay",
+   "sim-sandbox",
+   "scanner-hud"
+  ],
+  "fonts": {
+   "display": "ibmplexsans",
+   "text": "ibmplexmono",
+   "display_family": "IBM Plex Sans",
+   "text_family": "IBM Plex Mono",
+   "pairing_mood": "corporate science"
+  },
+  "palette": {
+   "id": "graphite-saffron",
+   "colors": {
+    "field": "#1c1d1f",
+    "ink": "#e9e7e2",
+    "accent": "#ffb000",
+    "accent2": "#8fa3b8",
+    "shade": "#34363a"
+   }
+  },
+  "signature_transition": "zoom-through-object",
+  "support_transitions": [
+   "scanline-sweep"
+  ],
+  "devices": [
+   "handwritten-annotate",
+   "type-on-mono",
+   "path-draw",
+   "leader-label",
+   "tracking-box",
+   "speed-ramp"
+  ],
+  "caption": {
+   "position": "lower-third",
+   "case": "lower",
+   "box": "solid-shade",
+   "reveal": "type-on"
+  },
+  "max_similarity_last5": 0,
+  "slug": "hp",
+  "engine_style": {
+   "name": "auto-xray-cutaway-graphite-saffron",
+   "palette": {
+    "ink": "#e9e7e2",
+    "accent": "#ffb000",
+    "hot": "#8fa3b8",
+    "field": "#1c1d1f",
+    "shade": "#34363a"
+   },
+   "fonts": {
+    "hook": "ibmplexsans",
+    "title": "ibmplexsans",
+    "label": "ibmplexmono"
+   },
+   "finish": {
+    "grain": 0.0,
+    "vignette": 0.0,
+    "halftone": 0.0
+   },
+   "features": {
+    "lighting": false,
+    "glow": false
+   }
+  }
+ },
+ {
+  "topic": "the physics of a human pyramid: how castellers balance load",
+  "topic_tags": [
+   "body",
+   "culture",
+   "engineering",
+   "history",
+   "how it works",
+   "physics",
+   "sport"
+  ],
+  "moods": [
+   "playful",
+   "energetic"
+  ],
+  "primary_world": "cutout-collage",
+  "worlds": [
+   "cutout-collage",
+   "kinetic-type-stage",
+   "telestrator",
+   "isometric-diorama"
+  ],
+  "fonts": {
+   "display": "caveatbrush",
+   "text": "bebasneue",
+   "display_family": "Caveat Brush",
+   "text_family": "Bebas Neue",
+   "pairing_mood": "energetic brush"
+  },
+  "palette": {
+   "id": "cyan-magenta-print",
+   "colors": {
+    "field": "#101018",
+    "ink": "#ffffff",
+    "accent": "#00c2ff",
+    "accent2": "#ff3fa4",
+    "shade": "#24243a"
+   }
+  },
+  "signature_transition": "silhouette-pass",
+  "support_transitions": [
+   "slide-stack",
+   "whip-pan-blur"
+  ],
+  "devices": [
+   "unit-grid-fill",
+   "force-vector-grow",
+   "sticker-pop",
+   "exploded-view"
+  ],
+  "caption": {
+   "position": "beside-subject",
+   "case": "upper",
+   "box": "accent-underline",
+   "reveal": "word-pop"
+  },
+  "max_similarity_last5": 0.0,
+  "slug": "hp",
+  "engine_style": {
+   "name": "auto-cutout-collage-cyan-magenta-print",
+   "palette": {
+    "ink": "#ffffff",
+    "accent": "#00c2ff",
+    "hot": "#ff3fa4",
+    "field": "#101018",
+    "shade": "#24243a"
+   },
+   "fonts": {
+    "hook": "caveatbrush",
+    "title": "caveatbrush",
+    "label": "bebasneue"
+   },
+   "finish": {
+    "grain": 0.0,
+    "vignette": 0.0,
+    "halftone": 0.0
+   },
+   "features": {
+    "lighting": false,
+    "glow": false
+   }
+  }
+ },
+ {
+  "topic": "the physics of a human pyramid: how castellers balance load",
+  "topic_tags": [
+   "body",
+   "culture",
+   "engineering",
+   "history",
+   "how it works",
+   "physics",
+   "sport"
+  ],
+  "moods": [
+   "calm",
+   "epic"
+  ],
+  "primary_world": "silhouette-sky",
+  "worlds": [
+   "silhouette-sky",
+   "depth-parallax-location",
+   "cosmic-scale",
+   "moving-map"
+  ],
+  "fonts": {
+   "display": "gloock",
+   "text": "urbanist",
+   "display_family": "Gloock",
+   "text_family": "Urbanist",
+   "pairing_mood": "cinematic headline"
+  },
+  "palette": {
+   "id": "dusk-peach",
+   "colors": {
+    "field": "#1f2140",
+    "ink": "#fff1e6",
+    "accent": "#ffb4a2",
+    "accent2": "#9ad1d4",
+    "shade": "#33365e"
+   }
+  },
+  "signature_transition": "map-flyto",
+  "support_transitions": [
+   "whip-pan-blur"
+  ],
+  "devices": [
+   "log-zoom",
+   "parallax-push",
+   "path-draw",
+   "karaoke-caption",
+   "mask-slide-reveal"
+  ],
+  "caption": {
+   "position": "upper-third",
+   "case": "sentence",
+   "box": "none",
+   "reveal": "type-on"
+  },
+  "max_similarity_last5": 0.036,
+  "slug": "hp",
+  "engine_style": {
+   "name": "auto-silhouette-sky-dusk-peach",
+   "palette": {
+    "ink": "#fff1e6",
+    "accent": "#ffb4a2",
+    "hot": "#9ad1d4",
+    "field": "#1f2140",
+    "shade": "#33365e"
+   },
+   "fonts": {
+    "hook": "gloock",
+    "title": "gloock",
+    "label": "urbanist"
+   },
+   "finish": {
+    "grain": 0.0,
+    "vignette": 0.0,
+    "halftone": 0.0
+   },
+   "features": {
+    "lighting": false,
+    "glow": false
+   }
+  }
+ },
+ {
+  "topic": "the physics of a human pyramid: how castellers balance load",
+  "topic_tags": [
+   "body",
+   "culture",
+   "engineering",
+   "history",
+   "how it works",
+   "physics",
+   "sport"
+  ],
+  "moods": [
+   "analytical",
+   "punchy"
+  ],
+  "primary_world": "telestrator",
+  "worlds": [
+   "telestrator",
+   "split-lab",
+   "data-field",
+   "kinetic-type-stage"
+  ],
+  "fonts": {
+   "display": "alfaslabone",
+   "text": "barlowcondensed",
+   "display_family": "Alfa Slab One",
+   "text_family": "Barlow Condensed",
+   "pairing_mood": "loud sport slab"
+  },
+  "palette": {
+   "id": "ultramarine-lime",
+   "colors": {
+    "field": "#1b1fb8",
+    "ink": "#f7f7f2",
+    "accent": "#c6ff3d",
+    "accent2": "#ff9ad5",
+    "shade": "#0d1070"
+   }
+  },
+  "signature_transition": "whip-pan-blur",
+  "support_transitions": [
+   "sim-freeze-cut"
+  ],
+  "devices": [
+   "counter-roll",
+   "speed-ramp",
+   "force-vector-grow",
+   "variable-weight-breath",
+   "sticker-pop",
+   "tracking-box"
+  ],
+  "caption": {
+   "position": "beside-subject",
+   "case": "upper",
+   "box": "outline",
+   "reveal": "word-pop"
+  },
+  "max_similarity_last5": 0.167,
+  "slug": "hp",
+  "engine_style": {
+   "name": "auto-telestrator-ultramarine-lime",
+   "palette": {
+    "ink": "#f7f7f2",
+    "accent": "#c6ff3d",
+    "hot": "#ff9ad5",
+    "field": "#1b1fb8",
+    "shade": "#0d1070"
+   },
+   "fonts": {
+    "hook": "alfaslabone",
+    "title": "alfaslabone",
+    "label": "barlowcondensed"
+   },
+   "finish": {
+    "grain": 0.0,
+    "vignette": 0.0,
+    "halftone": 0.0
+   },
+   "features": {
+    "lighting": false,
+    "glow": false
+   }
+  }
+ },
+ {
+  "topic": "the physics of a human pyramid: how castellers balance load",
+  "topic_tags": [
+   "body",
+   "culture",
+   "engineering",
+   "history",
+   "how it works",
+   "physics",
+   "sport"
+  ],
+  "moods": [
+   "nostalgic",
+   "documentary"
+  ],
+  "primary_world": "archive-projector",
+  "worlds": [
+   "archive-projector",
+   "depth-parallax-location",
+   "schematic-overlay",
+   "scanner-hud"
+  ],
+  "fonts": {
+   "display": "leaguegothic",
+   "text": "newsreader",
+   "display_family": "League Gothic",
+   "text_family": "Newsreader",
+   "pairing_mood": "archival newsreel"
+  },
+  "palette": {
+   "id": "olive-sky",
+   "colors": {
+    "field": "#2b2d1f",
+    "ink": "#f0eee4",
+    "accent": "#9fd3ff",
+    "accent2": "#d9b44a",
+    "shade": "#44472f"
+   }
+  },
+  "signature_transition": "film-gate-slip",
+  "support_transitions": [
+   "ink-line-wipe"
+  ],
+  "devices": [
+   "handwritten-annotate",
+   "exploded-view",
+   "parallax-push",
+   "path-draw"
+  ],
+  "caption": {
+   "position": "upper-third",
+   "case": "sentence",
+   "box": "solid-shade",
+   "reveal": "type-on"
+  },
+  "max_similarity_last5": 0.167,
+  "slug": "hp",
+  "engine_style": {
+   "name": "auto-archive-projector-olive-sky",
+   "palette": {
+    "ink": "#f0eee4",
+    "accent": "#9fd3ff",
+    "hot": "#d9b44a",
+    "field": "#2b2d1f",
+    "shade": "#44472f"
+   },
+   "fonts": {
+    "hook": "leaguegothic",
+    "title": "leaguegothic",
+    "label": "newsreader"
+   },
+   "finish": {
+    "grain": 0.0,
+    "vignette": 0.0,
+    "halftone": 0.0
+   },
+   "features": {
+    "lighting": false,
+    "glow": false
+   }
+  }
+ }
+]

@@ -1,0 +1,3985 @@
+{
+ "version": 1,
+ "license_note": "All families from github.com/google/fonts (ofl/ = SIL OFL 1.1, apache/ = Apache 2.0). Free for commercial video use; keep licence files with fonts.",
+ "roles_note": "roles.display/roles.text give the file + variable-axis settings tested in the pairings; load with fontlib.load_font(id, role, size).",
+ "banned_as_default": [
+  "Anton",
+  "Playfair Display",
+  "Inter"
+ ],
+ "pairings_all": [
+  {
+   "display": "fraunces",
+   "text": "hankengrotesk",
+   "mood": "warm curious explainer"
+  },
+  {
+   "display": "fraunces",
+   "text": "dmmono",
+   "mood": "curious science notebook"
+  },
+  {
+   "display": "fraunces",
+   "text": "caveat",
+   "mood": "storybook with notes"
+  },
+  {
+   "display": "newsreader",
+   "text": "schibstedgrotesk",
+   "mood": "calm documentary / news"
+  },
+  {
+   "display": "newsreader",
+   "text": "ibmplexmono",
+   "mood": "archival lab report"
+  },
+  {
+   "display": "literata",
+   "text": "spacegrotesk",
+   "mood": "bookish science"
+  },
+  {
+   "display": "literata",
+   "text": "manrope",
+   "mood": "calm long-read"
+  },
+  {
+   "display": "ebgaramond",
+   "text": "familjengrotesk",
+   "mood": "history with modern voice"
+  },
+  {
+   "display": "ebgaramond",
+   "text": "dmmono",
+   "mood": "museum catalogue"
+  },
+  {
+   "display": "instrumentserif",
+   "text": "instrumentsans",
+   "mood": "quiet luxury minimal"
+  },
+  {
+   "display": "instrumentserif",
+   "text": "martianmono",
+   "mood": "gallery tech"
+  },
+  {
+   "display": "dmserifdisplay",
+   "text": "redhatdisplay",
+   "mood": "magazine explainer"
+  },
+  {
+   "display": "dmserifdisplay",
+   "text": "outfit",
+   "mood": "friendly editorial"
+  },
+  {
+   "display": "youngserif",
+   "text": "nunito",
+   "mood": "vintage science for everyone"
+  },
+  {
+   "display": "youngserif",
+   "text": "jost",
+   "mood": "retro textbook"
+  },
+  {
+   "display": "gloock",
+   "text": "urbanist",
+   "mood": "cinematic headline"
+  },
+  {
+   "display": "gloock",
+   "text": "spacemono",
+   "mood": "dramatic mystery file"
+  },
+  {
+   "display": "bodonimoda",
+   "text": "manrope",
+   "mood": "luxury product"
+  },
+  {
+   "display": "bodonimoda",
+   "text": "dmmono",
+   "mood": "fashion lab"
+  },
+  {
+   "display": "bodonimoda",
+   "text": "syncopate",
+   "mood": "high fashion caps"
+  },
+  {
+   "display": "abrilfatface",
+   "text": "hankengrotesk",
+   "mood": "loud editorial poster"
+  },
+  {
+   "display": "abrilfatface",
+   "text": "caveat",
+   "mood": "vintage poster with scribbles"
+  },
+  {
+   "display": "prata",
+   "text": "urbanist",
+   "mood": "museum refined"
+  },
+  {
+   "display": "prata",
+   "text": "ibmplexmono",
+   "mood": "specimen archive"
+  },
+  {
+   "display": "rozhaone",
+   "text": "schibstedgrotesk",
+   "mood": "theatrical reveal"
+  },
+  {
+   "display": "rozhaone",
+   "text": "spacemono",
+   "mood": "dramatic data"
+  },
+  {
+   "display": "zillaslab",
+   "text": "ibmplexsans",
+   "mood": "sturdy explainer"
+  },
+  {
+   "display": "zillaslab",
+   "text": "architectsdaughter",
+   "mood": "engineering notebook"
+  },
+  {
+   "display": "leaguegothic",
+   "text": "bitter",
+   "mood": "vintage newspaper"
+  },
+  {
+   "display": "leaguegothic",
+   "text": "newsreader",
+   "mood": "archival newsreel"
+  },
+  {
+   "display": "bigshouldersdisplay",
+   "text": "bitter",
+   "mood": "industrial readable"
+  },
+  {
+   "display": "bigshouldersdisplay",
+   "text": "jetbrainsmono",
+   "mood": "factory HUD"
+  },
+  {
+   "display": "alfaslabone",
+   "text": "barlowcondensed",
+   "mood": "loud sport slab"
+  },
+  {
+   "display": "alfaslabone",
+   "text": "archivo",
+   "mood": "western poster"
+  },
+  {
+   "display": "arvo",
+   "text": "architectsdaughter",
+   "mood": "how-it-works manual"
+  },
+  {
+   "display": "arvo",
+   "text": "jetbrainsmono",
+   "mood": "retro engineering"
+  },
+  {
+   "display": "sairastencilone",
+   "text": "robotoslab",
+   "mood": "hardware manual"
+  },
+  {
+   "display": "sairastencilone",
+   "text": "jetbrainsmono",
+   "mood": "tech stencil HUD"
+  },
+  {
+   "display": "bebasneue",
+   "text": "robotoslab",
+   "mood": "news poster"
+  },
+  {
+   "display": "bebasneue",
+   "text": "hankengrotesk",
+   "mood": "clean sport"
+  },
+  {
+   "display": "spacegrotesk",
+   "text": "ibmplexmono",
+   "mood": "tech science"
+  },
+  {
+   "display": "schibstedgrotesk",
+   "text": "jetbrainsmono",
+   "mood": "modern doc data"
+  },
+  {
+   "display": "familjengrotesk",
+   "text": "caveat",
+   "mood": "playful editorial"
+  },
+  {
+   "display": "bricolagegrotesque",
+   "text": "dmmono",
+   "mood": "expressive trend"
+  },
+  {
+   "display": "bricolagegrotesque",
+   "text": "permanentmarker",
+   "mood": "collage with marker"
+  },
+  {
+   "display": "archivo",
+   "text": "spacemono",
+   "mood": "wide sport data"
+  },
+  {
+   "display": "ibmplexsans",
+   "text": "ibmplexmono",
+   "mood": "corporate science"
+  },
+  {
+   "display": "syne",
+   "text": "instrumentsans",
+   "mood": "art gallery"
+  },
+  {
+   "display": "syne",
+   "text": "ibmplexmono",
+   "mood": "experimental lab"
+  },
+  {
+   "display": "outfit",
+   "text": "caveatbrush",
+   "mood": "friendly product"
+  },
+  {
+   "display": "outfit",
+   "text": "jetbrainsmono",
+   "mood": "clean tech"
+  },
+  {
+   "display": "sora",
+   "text": "dmmono",
+   "mood": "future crisp"
+  },
+  {
+   "display": "sora",
+   "text": "martianmono",
+   "mood": "sci-fi interface"
+  },
+  {
+   "display": "unbounded",
+   "text": "manrope",
+   "mood": "loud tech"
+  },
+  {
+   "display": "unbounded",
+   "text": "jetbrainsmono",
+   "mood": "neon data"
+  },
+  {
+   "display": "urbanist",
+   "text": "dmmono",
+   "mood": "architectural minimal"
+  },
+  {
+   "display": "kronaone",
+   "text": "urbanist",
+   "mood": "retro wide poster"
+  },
+  {
+   "display": "kronaone",
+   "text": "spacemono",
+   "mood": "70s sci-fi"
+  },
+  {
+   "display": "redhatdisplay",
+   "text": "kalam",
+   "mood": "teacher explainer"
+  },
+  {
+   "display": "jost",
+   "text": "spacemono",
+   "mood": "bauhaus diagram"
+  },
+  {
+   "display": "barlowcondensed",
+   "text": "ibmplexmono",
+   "mood": "stadium stats"
+  },
+  {
+   "display": "sairacondensed",
+   "text": "martianmono",
+   "mood": "motorsport telemetry"
+  },
+  {
+   "display": "sairacondensed",
+   "text": "archivo",
+   "mood": "dynamic sport"
+  },
+  {
+   "display": "antonio",
+   "text": "literata",
+   "mood": "tall cinematic"
+  },
+  {
+   "display": "antonio",
+   "text": "dmmono",
+   "mood": "minimal condensed data"
+  },
+  {
+   "display": "permanentmarker",
+   "text": "outfit",
+   "mood": "whiteboard explainer"
+  },
+  {
+   "display": "caveatbrush",
+   "text": "bebasneue",
+   "mood": "energetic brush"
+  },
+  {
+   "display": "kalam",
+   "text": "baloo2",
+   "mood": "sketchbook kids"
+  },
+  {
+   "display": "architectsdaughter",
+   "text": "michroma",
+   "mood": "blueprint notes"
+  },
+  {
+   "display": "bigshouldersstencildisplay",
+   "text": "ibmplexmono",
+   "mood": "shipping crate industrial"
+  },
+  {
+   "display": "bigshouldersstencildisplay",
+   "text": "barlowcondensed",
+   "mood": "construction site"
+  },
+  {
+   "display": "stardosstencil",
+   "text": "ibmplexmono",
+   "mood": "military archive"
+  },
+  {
+   "display": "stardosstencil",
+   "text": "bitter",
+   "mood": "field report"
+  },
+  {
+   "display": "fredoka",
+   "text": "nunito",
+   "mood": "cartoon fun facts"
+  },
+  {
+   "display": "fredoka",
+   "text": "kalam",
+   "mood": "playful notes"
+  },
+  {
+   "display": "baloo2",
+   "text": "nunito",
+   "mood": "chunky playful"
+  },
+  {
+   "display": "michroma",
+   "text": "dmmono",
+   "mood": "space mission"
+  },
+  {
+   "display": "michroma",
+   "text": "robotoslab",
+   "mood": "automotive manual"
+  },
+  {
+   "display": "anybody",
+   "text": "hankengrotesk",
+   "mood": "kinetic sport"
+  },
+  {
+   "display": "anybody",
+   "text": "jetbrainsmono",
+   "mood": "kinetic data"
+  },
+  {
+   "display": "syncopate",
+   "text": "manrope",
+   "mood": "luxury tech"
+  },
+  {
+   "display": "syncopate",
+   "text": "dmmono",
+   "mood": "space minimal"
+  },
+  {
+   "display": "jetbrainsmono",
+   "text": "hankengrotesk",
+   "mood": "code-first"
+  },
+  {
+   "display": "martianmono",
+   "text": "outfit",
+   "mood": "HUD friendly"
+  },
+  {
+   "display": "ibmplexmono",
+   "text": "bitter",
+   "mood": "lab report readable"
+  },
+  {
+   "display": "spacemono",
+   "text": "literata",
+   "mood": "retro-future bookish"
+  },
+  {
+   "display": "dmmono",
+   "text": "instrumentserif",
+   "mood": "minimal labels with serif text"
+  },
+  {
+   "display": "nunito",
+   "text": "dmmono",
+   "mood": "soft science"
+  },
+  {
+   "display": "hankengrotesk",
+   "text": "newsreader",
+   "mood": "neutral headline serif body"
+  },
+  {
+   "display": "manrope",
+   "text": "literata",
+   "mood": "calm fintech-y"
+  },
+  {
+   "display": "robotoslab",
+   "text": "caveat",
+   "mood": "manual with notes"
+  },
+  {
+   "display": "bitter",
+   "text": "archivo",
+   "mood": "readable utility"
+  },
+  {
+   "display": "instrumentsans",
+   "text": "fraunces",
+   "mood": "clean head warm body"
+  },
+  {
+   "display": "caveat",
+   "text": "hankengrotesk",
+   "mood": "handwritten hook"
+  }
+ ],
+ "families": [
+  {
+   "id": "fraunces",
+   "family": "Fraunces",
+   "category": "editorial serif",
+   "tags": [
+    "warm editorial",
+    "curious",
+    "storybook",
+    "calm documentary"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "fraunces/OFL.txt",
+   "files": [
+    "fraunces/Fraunces-Italic[SOFT,WONK,opsz,wght].ttf",
+    "fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf"
+   ],
+   "styles": [
+    "Black Italic",
+    "Black"
+   ],
+   "axes": [
+    {
+     "tag": "opsz",
+     "min": 9.0,
+     "max": 144.0,
+     "default": 9.0
+    },
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 900.0
+    },
+    {
+     "tag": "SOFT",
+     "min": 0.0,
+     "max": 100.0,
+     "default": 0.0
+    },
+    {
+     "tag": "WONK",
+     "min": 0.0,
+     "max": 1.0,
+     "default": 1.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf",
+     "axes": {
+      "wght": 700,
+      "opsz": 144,
+      "SOFT": 50,
+      "WONK": 1
+     },
+     "italic_file": "fraunces/Fraunces-Italic[SOFT,WONK,opsz,wght].ttf"
+    },
+    "text": {
+     "file": "fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf",
+     "axes": {
+      "wght": 400,
+      "opsz": 24,
+      "SOFT": 100,
+      "WONK": 0
+     },
+     "italic_file": "fraunces/Fraunces-Italic[SOFT,WONK,opsz,wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "fraunces",
+     "text": "hankengrotesk",
+     "mood": "warm curious explainer",
+     "tested": true
+    },
+    {
+     "display": "fraunces",
+     "text": "dmmono",
+     "mood": "curious science notebook",
+     "tested": true
+    },
+    {
+     "display": "fraunces",
+     "text": "caveat",
+     "mood": "storybook with notes",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "newsreader",
+   "family": "Newsreader",
+   "category": "editorial serif",
+   "tags": [
+    "calm documentary",
+    "journalistic",
+    "archival"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "newsreader/OFL.txt",
+   "files": [
+    "newsreader/Newsreader-Italic[opsz,wght].ttf",
+    "newsreader/Newsreader[opsz,wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 200.0,
+     "max": 800.0,
+     "default": 400.0
+    },
+    {
+     "tag": "opsz",
+     "min": 6.0,
+     "max": 72.0,
+     "default": 18.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "newsreader/Newsreader[opsz,wght].ttf",
+     "axes": {
+      "wght": 600,
+      "opsz": 72
+     },
+     "italic_file": "newsreader/Newsreader-Italic[opsz,wght].ttf"
+    },
+    "text": {
+     "file": "newsreader/Newsreader[opsz,wght].ttf",
+     "axes": {
+      "wght": 450,
+      "opsz": 16
+     },
+     "italic_file": "newsreader/Newsreader-Italic[opsz,wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "newsreader",
+     "text": "schibstedgrotesk",
+     "mood": "calm documentary / news",
+     "tested": true
+    },
+    {
+     "display": "newsreader",
+     "text": "ibmplexmono",
+     "mood": "archival lab report",
+     "tested": true
+    },
+    {
+     "display": "leaguegothic",
+     "text": "newsreader",
+     "mood": "archival newsreel",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "literata",
+   "family": "Literata",
+   "category": "editorial serif",
+   "tags": [
+    "bookish",
+    "calm documentary",
+    "scientific"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "literata/OFL.txt",
+   "files": [
+    "literata/Literata-Italic[opsz,wght].ttf",
+    "literata/Literata[opsz,wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "opsz",
+     "min": 7.0,
+     "max": 72.0,
+     "default": 12.0
+    },
+    {
+     "tag": "wght",
+     "min": 200.0,
+     "max": 900.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "literata/Literata[opsz,wght].ttf",
+     "axes": {
+      "wght": 700,
+      "opsz": 72
+     },
+     "italic_file": "literata/Literata-Italic[opsz,wght].ttf"
+    },
+    "text": {
+     "file": "literata/Literata[opsz,wght].ttf",
+     "axes": {
+      "wght": 450,
+      "opsz": 16
+     },
+     "italic_file": "literata/Literata-Italic[opsz,wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "literata",
+     "text": "spacegrotesk",
+     "mood": "bookish science",
+     "tested": true
+    },
+    {
+     "display": "literata",
+     "text": "manrope",
+     "mood": "calm long-read",
+     "tested": true
+    },
+    {
+     "display": "antonio",
+     "text": "literata",
+     "mood": "tall cinematic",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "ebgaramond",
+   "family": "EB Garamond",
+   "category": "editorial serif",
+   "tags": [
+    "archival",
+    "classical",
+    "historical"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "ebgaramond/OFL.txt",
+   "files": [
+    "ebgaramond/EBGaramond-Italic[wght].ttf",
+    "ebgaramond/EBGaramond[wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 400.0,
+     "max": 800.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "ebgaramond/EBGaramond[wght].ttf",
+     "axes": {
+      "wght": 600
+     },
+     "italic_file": "ebgaramond/EBGaramond-Italic[wght].ttf"
+    },
+    "text": {
+     "file": "ebgaramond/EBGaramond[wght].ttf",
+     "axes": {
+      "wght": 500
+     },
+     "italic_file": "ebgaramond/EBGaramond-Italic[wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "ebgaramond",
+     "text": "familjengrotesk",
+     "mood": "history with modern voice",
+     "tested": true
+    },
+    {
+     "display": "ebgaramond",
+     "text": "dmmono",
+     "mood": "museum catalogue",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "instrumentserif",
+   "family": "Instrument Serif",
+   "category": "editorial serif",
+   "tags": [
+    "luxury",
+    "fashion editorial",
+    "quiet"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "instrumentserif/OFL.txt",
+   "files": [
+    "instrumentserif/InstrumentSerif-Italic.ttf",
+    "instrumentserif/InstrumentSerif-Regular.ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "instrumentserif/InstrumentSerif-Regular.ttf",
+     "italic_file": "instrumentserif/InstrumentSerif-Italic.ttf"
+    },
+    "text": {
+     "file": "instrumentserif/InstrumentSerif-Regular.ttf",
+     "italic_file": "instrumentserif/InstrumentSerif-Italic.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "instrumentserif",
+     "text": "instrumentsans",
+     "mood": "quiet luxury minimal",
+     "tested": true
+    },
+    {
+     "display": "instrumentserif",
+     "text": "martianmono",
+     "mood": "gallery tech",
+     "tested": true
+    },
+    {
+     "display": "dmmono",
+     "text": "instrumentserif",
+     "mood": "minimal labels with serif text",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "dmserifdisplay",
+   "family": "DM Serif Display",
+   "category": "editorial serif",
+   "tags": [
+    "magazine",
+    "bold editorial",
+    "warm"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "dmserifdisplay/OFL.txt",
+   "files": [
+    "dmserifdisplay/DMSerifDisplay-Italic.ttf",
+    "dmserifdisplay/DMSerifDisplay-Regular.ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "dmserifdisplay/DMSerifDisplay-Regular.ttf",
+     "italic_file": "dmserifdisplay/DMSerifDisplay-Italic.ttf"
+    },
+    "text": {
+     "file": "dmserifdisplay/DMSerifDisplay-Regular.ttf",
+     "italic_file": "dmserifdisplay/DMSerifDisplay-Italic.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "dmserifdisplay",
+     "text": "redhatdisplay",
+     "mood": "magazine explainer",
+     "tested": true
+    },
+    {
+     "display": "dmserifdisplay",
+     "text": "outfit",
+     "mood": "friendly editorial",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "youngserif",
+   "family": "Young Serif",
+   "category": "editorial serif",
+   "tags": [
+    "friendly",
+    "vintage science",
+    "approachable"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "youngserif/OFL.txt",
+   "files": [
+    "youngserif/YoungSerif-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "youngserif/YoungSerif-Regular.ttf"
+    },
+    "text": {
+     "file": "youngserif/YoungSerif-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "youngserif",
+     "text": "nunito",
+     "mood": "vintage science for everyone",
+     "tested": true
+    },
+    {
+     "display": "youngserif",
+     "text": "jost",
+     "mood": "retro textbook",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "gloock",
+   "family": "Gloock",
+   "category": "editorial serif",
+   "tags": [
+    "dramatic",
+    "high-contrast headline",
+    "cinematic"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "gloock/OFL.txt",
+   "files": [
+    "gloock/Gloock-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "gloock/Gloock-Regular.ttf"
+    },
+    "text": {
+     "file": "gloock/Gloock-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "gloock",
+     "text": "urbanist",
+     "mood": "cinematic headline",
+     "tested": true
+    },
+    {
+     "display": "gloock",
+     "text": "spacemono",
+     "mood": "dramatic mystery file",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "bodonimoda",
+   "family": "Bodoni Moda",
+   "category": "didone",
+   "tags": [
+    "luxury",
+    "fashion",
+    "elegant"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "bodonimoda/OFL.txt",
+   "files": [
+    "bodonimoda/BodoniModa-Italic[opsz,wght].ttf",
+    "bodonimoda/BodoniModa[opsz,wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 400.0,
+     "max": 900.0,
+     "default": 400.0
+    },
+    {
+     "tag": "opsz",
+     "min": 6.0,
+     "max": 96.0,
+     "default": 11.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "bodonimoda/BodoniModa[opsz,wght].ttf",
+     "axes": {
+      "wght": 800,
+      "opsz": 96
+     },
+     "italic_file": "bodonimoda/BodoniModa-Italic[opsz,wght].ttf"
+    },
+    "text": {
+     "file": "bodonimoda/BodoniModa[opsz,wght].ttf",
+     "axes": {
+      "wght": 500,
+      "opsz": 28
+     },
+     "italic_file": "bodonimoda/BodoniModa-Italic[opsz,wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "bodonimoda",
+     "text": "manrope",
+     "mood": "luxury product",
+     "tested": true
+    },
+    {
+     "display": "bodonimoda",
+     "text": "dmmono",
+     "mood": "fashion lab",
+     "tested": true
+    },
+    {
+     "display": "bodonimoda",
+     "text": "syncopate",
+     "mood": "high fashion caps",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "abrilfatface",
+   "family": "Abril Fatface",
+   "category": "didone",
+   "tags": [
+    "poster",
+    "loud editorial",
+    "vintage"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "abrilfatface/OFL.txt",
+   "files": [
+    "abrilfatface/AbrilFatface-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "abrilfatface/AbrilFatface-Regular.ttf"
+    },
+    "text": {
+     "file": "abrilfatface/AbrilFatface-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "abrilfatface",
+     "text": "hankengrotesk",
+     "mood": "loud editorial poster",
+     "tested": true
+    },
+    {
+     "display": "abrilfatface",
+     "text": "caveat",
+     "mood": "vintage poster with scribbles",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "prata",
+   "family": "Prata",
+   "category": "didone",
+   "tags": [
+    "luxury",
+    "refined",
+    "museum"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "prata/OFL.txt",
+   "files": [
+    "prata/Prata-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "prata/Prata-Regular.ttf"
+    },
+    "text": {
+     "file": "prata/Prata-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "prata",
+     "text": "urbanist",
+     "mood": "museum refined",
+     "tested": true
+    },
+    {
+     "display": "prata",
+     "text": "ibmplexmono",
+     "mood": "specimen archive",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "rozhaone",
+   "family": "Rozha One",
+   "category": "didone",
+   "tags": [
+    "dramatic",
+    "heavy contrast",
+    "theatrical"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "rozhaone/OFL.txt",
+   "files": [
+    "rozhaone/RozhaOne-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "rozhaone/RozhaOne-Regular.ttf"
+    },
+    "text": {
+     "file": "rozhaone/RozhaOne-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "rozhaone",
+     "text": "schibstedgrotesk",
+     "mood": "theatrical reveal",
+     "tested": true
+    },
+    {
+     "display": "rozhaone",
+     "text": "spacemono",
+     "mood": "dramatic data",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "zillaslab",
+   "family": "Zilla Slab",
+   "category": "slab",
+   "tags": [
+    "journalistic",
+    "sturdy",
+    "explainer"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "zillaslab/OFL.txt",
+   "files": [
+    "zillaslab/ZillaSlab-Bold.ttf",
+    "zillaslab/ZillaSlab-Medium.ttf",
+    "zillaslab/ZillaSlab-Regular.ttf",
+    "zillaslab/ZillaSlab-SemiBold.ttf"
+   ],
+   "styles": [
+    "Bold",
+    "Medium",
+    "Regular",
+    "SemiBold"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "zillaslab/ZillaSlab-Bold.ttf"
+    },
+    "text": {
+     "file": "zillaslab/ZillaSlab-Medium.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "zillaslab",
+     "text": "ibmplexsans",
+     "mood": "sturdy explainer",
+     "tested": true
+    },
+    {
+     "display": "zillaslab",
+     "text": "architectsdaughter",
+     "mood": "engineering notebook",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "bitter",
+   "family": "Bitter",
+   "category": "slab",
+   "tags": [
+    "readable",
+    "calm documentary",
+    "utility"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "bitter/OFL.txt",
+   "files": [
+    "bitter/Bitter-Italic[wght].ttf",
+    "bitter/Bitter[wght].ttf"
+   ],
+   "styles": [
+    "Thin Italic",
+    "Thin"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 100.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "bitter/Bitter[wght].ttf",
+     "axes": {
+      "wght": 800
+     },
+     "italic_file": "bitter/Bitter-Italic[wght].ttf"
+    },
+    "text": {
+     "file": "bitter/Bitter[wght].ttf",
+     "axes": {
+      "wght": 450
+     },
+     "italic_file": "bitter/Bitter-Italic[wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "leaguegothic",
+     "text": "bitter",
+     "mood": "vintage newspaper",
+     "tested": true
+    },
+    {
+     "display": "bigshouldersdisplay",
+     "text": "bitter",
+     "mood": "industrial readable",
+     "tested": true
+    },
+    {
+     "display": "stardosstencil",
+     "text": "bitter",
+     "mood": "field report",
+     "tested": true
+    },
+    {
+     "display": "bitter",
+     "text": "archivo",
+     "mood": "readable utility",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "alfaslabone",
+   "family": "Alfa Slab One",
+   "category": "slab",
+   "tags": [
+    "loud sport",
+    "western poster",
+    "punchy"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "alfaslabone/OFL.txt",
+   "files": [
+    "alfaslabone/AlfaSlabOne-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "alfaslabone/AlfaSlabOne-Regular.ttf"
+    },
+    "text": {
+     "file": "alfaslabone/AlfaSlabOne-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "alfaslabone",
+     "text": "barlowcondensed",
+     "mood": "loud sport slab",
+     "tested": true
+    },
+    {
+     "display": "alfaslabone",
+     "text": "archivo",
+     "mood": "western poster",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "arvo",
+   "family": "Arvo",
+   "category": "slab",
+   "tags": [
+    "engineering",
+    "retro manual",
+    "geometric slab"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "arvo/OFL.txt",
+   "files": [
+    "arvo/Arvo-Bold.ttf",
+    "arvo/Arvo-Italic.ttf",
+    "arvo/Arvo-Regular.ttf"
+   ],
+   "styles": [
+    "Bold",
+    "Italic",
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "arvo/Arvo-Bold.ttf",
+     "italic_file": "arvo/Arvo-Italic.ttf"
+    },
+    "text": {
+     "file": "arvo/Arvo-Regular.ttf",
+     "italic_file": "arvo/Arvo-Italic.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "arvo",
+     "text": "architectsdaughter",
+     "mood": "how-it-works manual",
+     "tested": true
+    },
+    {
+     "display": "arvo",
+     "text": "jetbrainsmono",
+     "mood": "retro engineering",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "robotoslab",
+   "family": "Roboto Slab",
+   "category": "slab",
+   "tags": [
+    "neutral",
+    "technical manual",
+    "explainer"
+   ],
+   "license": "Apache-2.0",
+   "license_file": "robotoslab/LICENSE.txt",
+   "files": [
+    "robotoslab/RobotoSlab[wght].ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "robotoslab/RobotoSlab[wght].ttf",
+     "axes": {
+      "wght": 700
+     }
+    },
+    "text": {
+     "file": "robotoslab/RobotoSlab[wght].ttf",
+     "axes": {
+      "wght": 450
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "sairastencilone",
+     "text": "robotoslab",
+     "mood": "hardware manual",
+     "tested": true
+    },
+    {
+     "display": "bebasneue",
+     "text": "robotoslab",
+     "mood": "news poster",
+     "tested": true
+    },
+    {
+     "display": "michroma",
+     "text": "robotoslab",
+     "mood": "automotive manual",
+     "tested": true
+    },
+    {
+     "display": "robotoslab",
+     "text": "caveat",
+     "mood": "manual with notes",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "spacegrotesk",
+   "family": "Space Grotesk",
+   "category": "grotesk",
+   "tags": [
+    "tech",
+    "quirky",
+    "scientific"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "spacegrotesk/OFL.txt",
+   "files": [
+    "spacegrotesk/SpaceGrotesk[wght].ttf"
+   ],
+   "styles": [
+    "Light"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 300.0,
+     "max": 700.0,
+     "default": 300.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "spacegrotesk/SpaceGrotesk[wght].ttf",
+     "axes": {
+      "wght": 700
+     }
+    },
+    "text": {
+     "file": "spacegrotesk/SpaceGrotesk[wght].ttf",
+     "axes": {
+      "wght": 500
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "literata",
+     "text": "spacegrotesk",
+     "mood": "bookish science",
+     "tested": true
+    },
+    {
+     "display": "spacegrotesk",
+     "text": "ibmplexmono",
+     "mood": "tech science",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "schibstedgrotesk",
+   "family": "Schibsted Grotesk",
+   "category": "grotesk",
+   "tags": [
+    "news",
+    "clean",
+    "modern documentary"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "schibstedgrotesk/OFL.txt",
+   "files": [
+    "schibstedgrotesk/SchibstedGrotesk-Italic[wght].ttf",
+    "schibstedgrotesk/SchibstedGrotesk[wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 400.0,
+     "max": 900.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "schibstedgrotesk/SchibstedGrotesk[wght].ttf",
+     "axes": {
+      "wght": 800
+     },
+     "italic_file": "schibstedgrotesk/SchibstedGrotesk-Italic[wght].ttf"
+    },
+    "text": {
+     "file": "schibstedgrotesk/SchibstedGrotesk[wght].ttf",
+     "axes": {
+      "wght": 500
+     },
+     "italic_file": "schibstedgrotesk/SchibstedGrotesk-Italic[wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "newsreader",
+     "text": "schibstedgrotesk",
+     "mood": "calm documentary / news",
+     "tested": true
+    },
+    {
+     "display": "rozhaone",
+     "text": "schibstedgrotesk",
+     "mood": "theatrical reveal",
+     "tested": true
+    },
+    {
+     "display": "schibstedgrotesk",
+     "text": "jetbrainsmono",
+     "mood": "modern doc data",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "hankengrotesk",
+   "family": "Hanken Grotesk",
+   "category": "grotesk",
+   "tags": [
+    "neutral",
+    "clean",
+    "UI"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "hankengrotesk/OFL.txt",
+   "files": [
+    "hankengrotesk/HankenGrotesk-Italic[wght].ttf",
+    "hankengrotesk/HankenGrotesk[wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "hankengrotesk/HankenGrotesk[wght].ttf",
+     "axes": {
+      "wght": 800
+     },
+     "italic_file": "hankengrotesk/HankenGrotesk-Italic[wght].ttf"
+    },
+    "text": {
+     "file": "hankengrotesk/HankenGrotesk[wght].ttf",
+     "axes": {
+      "wght": 500
+     },
+     "italic_file": "hankengrotesk/HankenGrotesk-Italic[wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "fraunces",
+     "text": "hankengrotesk",
+     "mood": "warm curious explainer",
+     "tested": true
+    },
+    {
+     "display": "abrilfatface",
+     "text": "hankengrotesk",
+     "mood": "loud editorial poster",
+     "tested": true
+    },
+    {
+     "display": "bebasneue",
+     "text": "hankengrotesk",
+     "mood": "clean sport",
+     "tested": true
+    },
+    {
+     "display": "hankengrotesk",
+     "text": "newsreader",
+     "mood": "neutral headline serif body",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "familjengrotesk",
+   "family": "Familjen Grotesk",
+   "category": "grotesk",
+   "tags": [
+    "characterful",
+    "editorial sans",
+    "playful"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "familjengrotesk/OFL.txt",
+   "files": [
+    "familjengrotesk/FamiljenGrotesk-Italic[wght].ttf",
+    "familjengrotesk/FamiljenGrotesk[wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 400.0,
+     "max": 700.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "familjengrotesk/FamiljenGrotesk[wght].ttf",
+     "axes": {
+      "wght": 700
+     },
+     "italic_file": "familjengrotesk/FamiljenGrotesk-Italic[wght].ttf"
+    },
+    "text": {
+     "file": "familjengrotesk/FamiljenGrotesk[wght].ttf",
+     "axes": {
+      "wght": 500
+     },
+     "italic_file": "familjengrotesk/FamiljenGrotesk-Italic[wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "ebgaramond",
+     "text": "familjengrotesk",
+     "mood": "history with modern voice",
+     "tested": true
+    },
+    {
+     "display": "familjengrotesk",
+     "text": "caveat",
+     "mood": "playful editorial",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "bricolagegrotesque",
+   "family": "Bricolage Grotesque",
+   "category": "grotesk",
+   "tags": [
+    "expressive",
+    "playful",
+    "trendy"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "bricolagegrotesque/OFL.txt",
+   "files": [
+    "bricolagegrotesque/BricolageGrotesque[opsz,wdth,wght].ttf"
+   ],
+   "styles": [
+    "96pt ExtraBold"
+   ],
+   "axes": [
+    {
+     "tag": "opsz",
+     "min": 12.0,
+     "max": 96.0,
+     "default": 96.0
+    },
+    {
+     "tag": "wght",
+     "min": 200.0,
+     "max": 800.0,
+     "default": 800.0
+    },
+    {
+     "tag": "wdth",
+     "min": 75.0,
+     "max": 100.0,
+     "default": 100.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "bricolagegrotesque/BricolageGrotesque[opsz,wdth,wght].ttf",
+     "axes": {
+      "wght": 800,
+      "wdth": 85,
+      "opsz": 96
+     }
+    },
+    "text": {
+     "file": "bricolagegrotesque/BricolageGrotesque[opsz,wdth,wght].ttf",
+     "axes": {
+      "wght": 500,
+      "wdth": 100,
+      "opsz": 14
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "bricolagegrotesque",
+     "text": "dmmono",
+     "mood": "expressive trend",
+     "tested": true
+    },
+    {
+     "display": "bricolagegrotesque",
+     "text": "permanentmarker",
+     "mood": "collage with marker",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "archivo",
+   "family": "Archivo",
+   "category": "grotesk",
+   "tags": [
+    "sport",
+    "industrial",
+    "flexible width"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "archivo/OFL.txt",
+   "files": [
+    "archivo/Archivo-Italic[wdth,wght].ttf",
+    "archivo/Archivo[wdth,wght].ttf"
+   ],
+   "styles": [
+    "SemiBold Italic",
+    "SemiBold"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 600.0
+    },
+    {
+     "tag": "wdth",
+     "min": 62.0,
+     "max": 125.0,
+     "default": 100.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "archivo/Archivo[wdth,wght].ttf",
+     "axes": {
+      "wght": 900,
+      "wdth": 118
+     },
+     "italic_file": "archivo/Archivo-Italic[wdth,wght].ttf"
+    },
+    "text": {
+     "file": "archivo/Archivo[wdth,wght].ttf",
+     "axes": {
+      "wght": 500,
+      "wdth": 100
+     },
+     "italic_file": "archivo/Archivo-Italic[wdth,wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "alfaslabone",
+     "text": "archivo",
+     "mood": "western poster",
+     "tested": true
+    },
+    {
+     "display": "archivo",
+     "text": "spacemono",
+     "mood": "wide sport data",
+     "tested": true
+    },
+    {
+     "display": "sairacondensed",
+     "text": "archivo",
+     "mood": "dynamic sport",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "ibmplexsans",
+   "family": "IBM Plex Sans",
+   "category": "grotesk",
+   "tags": [
+    "tech",
+    "corporate science",
+    "engineering"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "ibmplexsans/OFL.txt",
+   "files": [
+    "ibmplexsans/IBMPlexSans-Italic[wdth,wght].ttf",
+    "ibmplexsans/IBMPlexSans[wdth,wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 700.0,
+     "default": 400.0
+    },
+    {
+     "tag": "wdth",
+     "min": 75.0,
+     "max": 100.0,
+     "default": 100.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "ibmplexsans/IBMPlexSans[wdth,wght].ttf",
+     "axes": {
+      "wght": 700,
+      "wdth": 100
+     },
+     "italic_file": "ibmplexsans/IBMPlexSans-Italic[wdth,wght].ttf"
+    },
+    "text": {
+     "file": "ibmplexsans/IBMPlexSans[wdth,wght].ttf",
+     "axes": {
+      "wght": 500,
+      "wdth": 100
+     },
+     "italic_file": "ibmplexsans/IBMPlexSans-Italic[wdth,wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "zillaslab",
+     "text": "ibmplexsans",
+     "mood": "sturdy explainer",
+     "tested": true
+    },
+    {
+     "display": "ibmplexsans",
+     "text": "ibmplexmono",
+     "mood": "corporate science",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "instrumentsans",
+   "family": "Instrument Sans",
+   "category": "grotesk",
+   "tags": [
+    "minimal",
+    "luxury product",
+    "clean"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "instrumentsans/OFL.txt",
+   "files": [
+    "instrumentsans/InstrumentSans-Italic[wdth,wght].ttf",
+    "instrumentsans/InstrumentSans[wdth,wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wdth",
+     "min": 75.0,
+     "max": 100.0,
+     "default": 100.0
+    },
+    {
+     "tag": "wght",
+     "min": 400.0,
+     "max": 700.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "instrumentsans/InstrumentSans[wdth,wght].ttf",
+     "axes": {
+      "wght": 600,
+      "wdth": 100
+     },
+     "italic_file": "instrumentsans/InstrumentSans-Italic[wdth,wght].ttf"
+    },
+    "text": {
+     "file": "instrumentsans/InstrumentSans[wdth,wght].ttf",
+     "axes": {
+      "wght": 500,
+      "wdth": 100
+     },
+     "italic_file": "instrumentsans/InstrumentSans-Italic[wdth,wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "instrumentserif",
+     "text": "instrumentsans",
+     "mood": "quiet luxury minimal",
+     "tested": true
+    },
+    {
+     "display": "syne",
+     "text": "instrumentsans",
+     "mood": "art gallery",
+     "tested": true
+    },
+    {
+     "display": "instrumentsans",
+     "text": "fraunces",
+     "mood": "clean head warm body",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "outfit",
+   "family": "Outfit",
+   "category": "geometric sans",
+   "tags": [
+    "modern",
+    "friendly",
+    "product"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "outfit/OFL.txt",
+   "files": [
+    "outfit/Outfit[wght].ttf"
+   ],
+   "styles": [
+    "Thin"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 100.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "outfit/Outfit[wght].ttf",
+     "axes": {
+      "wght": 700
+     }
+    },
+    "text": {
+     "file": "outfit/Outfit[wght].ttf",
+     "axes": {
+      "wght": 400
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "dmserifdisplay",
+     "text": "outfit",
+     "mood": "friendly editorial",
+     "tested": true
+    },
+    {
+     "display": "outfit",
+     "text": "caveatbrush",
+     "mood": "friendly product",
+     "tested": true
+    },
+    {
+     "display": "outfit",
+     "text": "jetbrainsmono",
+     "mood": "clean tech",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "sora",
+   "family": "Sora",
+   "category": "geometric sans",
+   "tags": [
+    "tech",
+    "future",
+    "crisp"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "sora/OFL.txt",
+   "files": [
+    "sora/Sora[wght].ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 800.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "sora/Sora[wght].ttf",
+     "axes": {
+      "wght": 700
+     }
+    },
+    "text": {
+     "file": "sora/Sora[wght].ttf",
+     "axes": {
+      "wght": 400
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "sora",
+     "text": "dmmono",
+     "mood": "future crisp",
+     "tested": true
+    },
+    {
+     "display": "sora",
+     "text": "martianmono",
+     "mood": "sci-fi interface",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "manrope",
+   "family": "Manrope",
+   "category": "geometric sans",
+   "tags": [
+    "clean",
+    "fintech",
+    "calm"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "manrope/OFL.txt",
+   "files": [
+    "manrope/Manrope[wght].ttf"
+   ],
+   "styles": [
+    "ExtraLight"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 200.0,
+     "max": 800.0,
+     "default": 200.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "manrope/Manrope[wght].ttf",
+     "axes": {
+      "wght": 800
+     }
+    },
+    "text": {
+     "file": "manrope/Manrope[wght].ttf",
+     "axes": {
+      "wght": 500
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "literata",
+     "text": "manrope",
+     "mood": "calm long-read",
+     "tested": true
+    },
+    {
+     "display": "bodonimoda",
+     "text": "manrope",
+     "mood": "luxury product",
+     "tested": true
+    },
+    {
+     "display": "unbounded",
+     "text": "manrope",
+     "mood": "loud tech",
+     "tested": true
+    },
+    {
+     "display": "manrope",
+     "text": "literata",
+     "mood": "calm fintech-y",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "urbanist",
+   "family": "Urbanist",
+   "category": "geometric sans",
+   "tags": [
+    "architectural",
+    "minimal",
+    "modern"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "urbanist/OFL.txt",
+   "files": [
+    "urbanist/Urbanist-Italic[wght].ttf",
+    "urbanist/Urbanist[wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "urbanist/Urbanist[wght].ttf",
+     "axes": {
+      "wght": 800
+     },
+     "italic_file": "urbanist/Urbanist-Italic[wght].ttf"
+    },
+    "text": {
+     "file": "urbanist/Urbanist[wght].ttf",
+     "axes": {
+      "wght": 500
+     },
+     "italic_file": "urbanist/Urbanist-Italic[wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "gloock",
+     "text": "urbanist",
+     "mood": "cinematic headline",
+     "tested": true
+    },
+    {
+     "display": "prata",
+     "text": "urbanist",
+     "mood": "museum refined",
+     "tested": true
+    },
+    {
+     "display": "urbanist",
+     "text": "dmmono",
+     "mood": "architectural minimal",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "redhatdisplay",
+   "family": "Red Hat Display",
+   "category": "geometric sans",
+   "tags": [
+    "friendly",
+    "bold headline",
+    "explainer"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "redhatdisplay/OFL.txt",
+   "files": [
+    "redhatdisplay/RedHatDisplay-Italic[wght].ttf",
+    "redhatdisplay/RedHatDisplay[wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 300.0,
+     "max": 900.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "redhatdisplay/RedHatDisplay[wght].ttf",
+     "axes": {
+      "wght": 900
+     },
+     "italic_file": "redhatdisplay/RedHatDisplay-Italic[wght].ttf"
+    },
+    "text": {
+     "file": "redhatdisplay/RedHatDisplay[wght].ttf",
+     "axes": {
+      "wght": 500
+     },
+     "italic_file": "redhatdisplay/RedHatDisplay-Italic[wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "dmserifdisplay",
+     "text": "redhatdisplay",
+     "mood": "magazine explainer",
+     "tested": true
+    },
+    {
+     "display": "redhatdisplay",
+     "text": "kalam",
+     "mood": "teacher explainer",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "jost",
+   "family": "Jost",
+   "category": "geometric sans",
+   "tags": [
+    "bauhaus",
+    "Futura-like",
+    "design"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "jost/OFL.txt",
+   "files": [
+    "jost/Jost-Italic[wght].ttf",
+    "jost/Jost[wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "jost/Jost[wght].ttf",
+     "axes": {
+      "wght": 600
+     },
+     "italic_file": "jost/Jost-Italic[wght].ttf"
+    },
+    "text": {
+     "file": "jost/Jost[wght].ttf",
+     "axes": {
+      "wght": 450
+     },
+     "italic_file": "jost/Jost-Italic[wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "youngserif",
+     "text": "jost",
+     "mood": "retro textbook",
+     "tested": true
+    },
+    {
+     "display": "jost",
+     "text": "spacemono",
+     "mood": "bauhaus diagram",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "bebasneue",
+   "family": "Bebas Neue",
+   "category": "condensed display",
+   "tags": [
+    "loud sport",
+    "poster",
+    "headline"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "bebasneue/OFL.txt",
+   "files": [
+    "bebasneue/BebasNeue-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "bebasneue/BebasNeue-Regular.ttf"
+    },
+    "text": {
+     "file": "bebasneue/BebasNeue-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "bebasneue",
+     "text": "robotoslab",
+     "mood": "news poster",
+     "tested": true
+    },
+    {
+     "display": "bebasneue",
+     "text": "hankengrotesk",
+     "mood": "clean sport",
+     "tested": true
+    },
+    {
+     "display": "caveatbrush",
+     "text": "bebasneue",
+     "mood": "energetic brush",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "barlowcondensed",
+   "family": "Barlow Condensed",
+   "category": "condensed display",
+   "tags": [
+    "sport",
+    "signage",
+    "data"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "barlowcondensed/OFL.txt",
+   "files": [
+    "barlowcondensed/BarlowCondensed-Black.ttf",
+    "barlowcondensed/BarlowCondensed-Bold.ttf",
+    "barlowcondensed/BarlowCondensed-ExtraBold.ttf",
+    "barlowcondensed/BarlowCondensed-Medium.ttf",
+    "barlowcondensed/BarlowCondensed-SemiBold.ttf"
+   ],
+   "styles": [
+    "Black",
+    "Bold",
+    "ExtraBold",
+    "Medium",
+    "SemiBold"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "barlowcondensed/BarlowCondensed-ExtraBold.ttf"
+    },
+    "text": {
+     "file": "barlowcondensed/BarlowCondensed-Medium.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "alfaslabone",
+     "text": "barlowcondensed",
+     "mood": "loud sport slab",
+     "tested": true
+    },
+    {
+     "display": "barlowcondensed",
+     "text": "ibmplexmono",
+     "mood": "stadium stats",
+     "tested": true
+    },
+    {
+     "display": "bigshouldersstencildisplay",
+     "text": "barlowcondensed",
+     "mood": "construction site",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "bigshouldersdisplay",
+   "family": "Big Shoulders Display",
+   "category": "condensed display",
+   "tags": [
+    "industrial",
+    "Chicago signage",
+    "loud"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "bigshouldersdisplay/OFL.txt",
+   "files": [
+    "bigshouldersdisplay/BigShouldersDisplay[wght].ttf"
+   ],
+   "styles": [
+    "Thin"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 100.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "bigshouldersdisplay/BigShouldersDisplay[wght].ttf",
+     "axes": {
+      "wght": 800
+     }
+    },
+    "text": {
+     "file": "bigshouldersdisplay/BigShouldersDisplay[wght].ttf",
+     "axes": {
+      "wght": 600
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "bigshouldersdisplay",
+     "text": "bitter",
+     "mood": "industrial readable",
+     "tested": true
+    },
+    {
+     "display": "bigshouldersdisplay",
+     "text": "jetbrainsmono",
+     "mood": "factory HUD",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "sairacondensed",
+   "family": "Saira Condensed",
+   "category": "condensed display",
+   "tags": [
+    "motorsport",
+    "tech",
+    "dynamic"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "sairacondensed/OFL.txt",
+   "files": [
+    "sairacondensed/SairaCondensed-Black.ttf",
+    "sairacondensed/SairaCondensed-Bold.ttf",
+    "sairacondensed/SairaCondensed-Medium.ttf",
+    "sairacondensed/SairaCondensed-SemiBold.ttf"
+   ],
+   "styles": [
+    "Black",
+    "Bold",
+    "Medium",
+    "SemiBold"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "sairacondensed/SairaCondensed-Bold.ttf"
+    },
+    "text": {
+     "file": "sairacondensed/SairaCondensed-Medium.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "sairacondensed",
+     "text": "martianmono",
+     "mood": "motorsport telemetry",
+     "tested": true
+    },
+    {
+     "display": "sairacondensed",
+     "text": "archivo",
+     "mood": "dynamic sport",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "leaguegothic",
+   "family": "League Gothic",
+   "category": "condensed display",
+   "tags": [
+    "vintage poster",
+    "news headline",
+    "archival"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "leaguegothic/OFL.txt",
+   "files": [
+    "leaguegothic/LeagueGothic[wdth].ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wdth",
+     "min": 75.0,
+     "max": 100.0,
+     "default": 100.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "leaguegothic/LeagueGothic[wdth].ttf",
+     "axes": {
+      "wdth": 100
+     }
+    },
+    "text": {
+     "file": "leaguegothic/LeagueGothic[wdth].ttf",
+     "axes": {
+      "wdth": 100
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "leaguegothic",
+     "text": "bitter",
+     "mood": "vintage newspaper",
+     "tested": true
+    },
+    {
+     "display": "leaguegothic",
+     "text": "newsreader",
+     "mood": "archival newsreel",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "antonio",
+   "family": "Antonio",
+   "category": "condensed display",
+   "tags": [
+    "tall",
+    "refined condensed",
+    "cinematic"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "antonio/OFL.txt",
+   "files": [
+    "antonio/Antonio[wght].ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 700.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "antonio/Antonio[wght].ttf",
+     "axes": {
+      "wght": 700
+     }
+    },
+    "text": {
+     "file": "antonio/Antonio[wght].ttf",
+     "axes": {
+      "wght": 500
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "antonio",
+     "text": "literata",
+     "mood": "tall cinematic",
+     "tested": true
+    },
+    {
+     "display": "antonio",
+     "text": "dmmono",
+     "mood": "minimal condensed data",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "jetbrainsmono",
+   "family": "JetBrains Mono",
+   "category": "mono",
+   "tags": [
+    "tech",
+    "code",
+    "HUD"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "jetbrainsmono/OFL.txt",
+   "files": [
+    "jetbrainsmono/JetBrainsMono-Italic[wght].ttf",
+    "jetbrainsmono/JetBrainsMono[wght].ttf"
+   ],
+   "styles": [
+    "Italic",
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 800.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "jetbrainsmono/JetBrainsMono[wght].ttf",
+     "axes": {
+      "wght": 800
+     },
+     "italic_file": "jetbrainsmono/JetBrainsMono-Italic[wght].ttf"
+    },
+    "text": {
+     "file": "jetbrainsmono/JetBrainsMono[wght].ttf",
+     "axes": {
+      "wght": 500
+     },
+     "italic_file": "jetbrainsmono/JetBrainsMono-Italic[wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "bigshouldersdisplay",
+     "text": "jetbrainsmono",
+     "mood": "factory HUD",
+     "tested": true
+    },
+    {
+     "display": "arvo",
+     "text": "jetbrainsmono",
+     "mood": "retro engineering",
+     "tested": true
+    },
+    {
+     "display": "sairastencilone",
+     "text": "jetbrainsmono",
+     "mood": "tech stencil HUD",
+     "tested": true
+    },
+    {
+     "display": "jetbrainsmono",
+     "text": "hankengrotesk",
+     "mood": "code-first",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "ibmplexmono",
+   "family": "IBM Plex Mono",
+   "category": "mono",
+   "tags": [
+    "scientific",
+    "lab",
+    "data"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "ibmplexmono/OFL.txt",
+   "files": [
+    "ibmplexmono/IBMPlexMono-Bold.ttf",
+    "ibmplexmono/IBMPlexMono-Medium.ttf",
+    "ibmplexmono/IBMPlexMono-Regular.ttf",
+    "ibmplexmono/IBMPlexMono-SemiBold.ttf"
+   ],
+   "styles": [
+    "Bold",
+    "Medium",
+    "Regular",
+    "SemiBold"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "ibmplexmono/IBMPlexMono-SemiBold.ttf"
+    },
+    "text": {
+     "file": "ibmplexmono/IBMPlexMono-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "newsreader",
+     "text": "ibmplexmono",
+     "mood": "archival lab report",
+     "tested": true
+    },
+    {
+     "display": "prata",
+     "text": "ibmplexmono",
+     "mood": "specimen archive",
+     "tested": true
+    },
+    {
+     "display": "spacegrotesk",
+     "text": "ibmplexmono",
+     "mood": "tech science",
+     "tested": true
+    },
+    {
+     "display": "ibmplexmono",
+     "text": "bitter",
+     "mood": "lab report readable",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "spacemono",
+   "family": "Space Mono",
+   "category": "mono",
+   "tags": [
+    "retro-future",
+    "quirky tech",
+    "scanner"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "spacemono/OFL.txt",
+   "files": [
+    "spacemono/SpaceMono-Bold.ttf",
+    "spacemono/SpaceMono-Regular.ttf"
+   ],
+   "styles": [
+    "Bold",
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "spacemono/SpaceMono-Bold.ttf"
+    },
+    "text": {
+     "file": "spacemono/SpaceMono-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "gloock",
+     "text": "spacemono",
+     "mood": "dramatic mystery file",
+     "tested": true
+    },
+    {
+     "display": "rozhaone",
+     "text": "spacemono",
+     "mood": "dramatic data",
+     "tested": true
+    },
+    {
+     "display": "archivo",
+     "text": "spacemono",
+     "mood": "wide sport data",
+     "tested": true
+    },
+    {
+     "display": "spacemono",
+     "text": "literata",
+     "mood": "retro-future bookish",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "dmmono",
+   "family": "DM Mono",
+   "category": "mono",
+   "tags": [
+    "minimal",
+    "labels",
+    "calm tech"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "dmmono/OFL.txt",
+   "files": [
+    "dmmono/DMMono-Medium.ttf",
+    "dmmono/DMMono-Regular.ttf"
+   ],
+   "styles": [
+    "Medium",
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "dmmono/DMMono-Medium.ttf"
+    },
+    "text": {
+     "file": "dmmono/DMMono-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "fraunces",
+     "text": "dmmono",
+     "mood": "curious science notebook",
+     "tested": true
+    },
+    {
+     "display": "ebgaramond",
+     "text": "dmmono",
+     "mood": "museum catalogue",
+     "tested": true
+    },
+    {
+     "display": "bodonimoda",
+     "text": "dmmono",
+     "mood": "fashion lab",
+     "tested": true
+    },
+    {
+     "display": "dmmono",
+     "text": "instrumentserif",
+     "mood": "minimal labels with serif text",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "martianmono",
+   "family": "Martian Mono",
+   "category": "mono",
+   "tags": [
+    "wide tech",
+    "HUD",
+    "sci-fi"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "martianmono/OFL.txt",
+   "files": [
+    "martianmono/MartianMono[wdth,wght].ttf"
+   ],
+   "styles": [
+    "SemiExpanded Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 800.0,
+     "default": 400.0
+    },
+    {
+     "tag": "wdth",
+     "min": 75.0,
+     "max": 112.5,
+     "default": 112.5
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "martianmono/MartianMono[wdth,wght].ttf",
+     "axes": {
+      "wght": 700,
+      "wdth": 112
+     }
+    },
+    "text": {
+     "file": "martianmono/MartianMono[wdth,wght].ttf",
+     "axes": {
+      "wght": 450,
+      "wdth": 100
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "instrumentserif",
+     "text": "martianmono",
+     "mood": "gallery tech",
+     "tested": true
+    },
+    {
+     "display": "sora",
+     "text": "martianmono",
+     "mood": "sci-fi interface",
+     "tested": true
+    },
+    {
+     "display": "sairacondensed",
+     "text": "martianmono",
+     "mood": "motorsport telemetry",
+     "tested": true
+    },
+    {
+     "display": "martianmono",
+     "text": "outfit",
+     "mood": "HUD friendly",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "permanentmarker",
+   "family": "Permanent Marker",
+   "category": "handwritten/marker",
+   "tags": [
+    "whiteboard",
+    "playful",
+    "annotation"
+   ],
+   "license": "Apache-2.0",
+   "license_file": "permanentmarker/LICENSE.txt",
+   "files": [
+    "permanentmarker/PermanentMarker-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "permanentmarker/PermanentMarker-Regular.ttf"
+    },
+    "text": {
+     "file": "permanentmarker/PermanentMarker-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "bricolagegrotesque",
+     "text": "permanentmarker",
+     "mood": "collage with marker",
+     "tested": true
+    },
+    {
+     "display": "permanentmarker",
+     "text": "outfit",
+     "mood": "whiteboard explainer",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "caveat",
+   "family": "Caveat",
+   "category": "handwritten/marker",
+   "tags": [
+    "notes",
+    "casual",
+    "annotation"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "caveat/OFL.txt",
+   "files": [
+    "caveat/Caveat[wght].ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 400.0,
+     "max": 700.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "caveat/Caveat[wght].ttf",
+     "axes": {
+      "wght": 700
+     }
+    },
+    "text": {
+     "file": "caveat/Caveat[wght].ttf",
+     "axes": {
+      "wght": 600
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "fraunces",
+     "text": "caveat",
+     "mood": "storybook with notes",
+     "tested": true
+    },
+    {
+     "display": "abrilfatface",
+     "text": "caveat",
+     "mood": "vintage poster with scribbles",
+     "tested": true
+    },
+    {
+     "display": "familjengrotesk",
+     "text": "caveat",
+     "mood": "playful editorial",
+     "tested": true
+    },
+    {
+     "display": "caveat",
+     "text": "hankengrotesk",
+     "mood": "handwritten hook",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "kalam",
+   "family": "Kalam",
+   "category": "handwritten/marker",
+   "tags": [
+    "sketchbook",
+    "friendly",
+    "teacher"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "kalam/OFL.txt",
+   "files": [
+    "kalam/Kalam-Bold.ttf",
+    "kalam/Kalam-Regular.ttf"
+   ],
+   "styles": [
+    "Bold",
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "kalam/Kalam-Bold.ttf"
+    },
+    "text": {
+     "file": "kalam/Kalam-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "redhatdisplay",
+     "text": "kalam",
+     "mood": "teacher explainer",
+     "tested": true
+    },
+    {
+     "display": "kalam",
+     "text": "baloo2",
+     "mood": "sketchbook kids",
+     "tested": true
+    },
+    {
+     "display": "fredoka",
+     "text": "kalam",
+     "mood": "playful notes",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "architectsdaughter",
+   "family": "Architects Daughter",
+   "category": "handwritten/marker",
+   "tags": [
+    "blueprint notes",
+    "engineering sketch",
+    "how it works"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "architectsdaughter/OFL.txt",
+   "files": [
+    "architectsdaughter/ArchitectsDaughter-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "architectsdaughter/ArchitectsDaughter-Regular.ttf"
+    },
+    "text": {
+     "file": "architectsdaughter/ArchitectsDaughter-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "zillaslab",
+     "text": "architectsdaughter",
+     "mood": "engineering notebook",
+     "tested": true
+    },
+    {
+     "display": "arvo",
+     "text": "architectsdaughter",
+     "mood": "how-it-works manual",
+     "tested": true
+    },
+    {
+     "display": "architectsdaughter",
+     "text": "michroma",
+     "mood": "blueprint notes",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "caveatbrush",
+   "family": "Caveat Brush",
+   "category": "handwritten/marker",
+   "tags": [
+    "brush",
+    "energetic",
+    "annotation"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "caveatbrush/OFL.txt",
+   "files": [
+    "caveatbrush/CaveatBrush-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "caveatbrush/CaveatBrush-Regular.ttf"
+    },
+    "text": {
+     "file": "caveatbrush/CaveatBrush-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "outfit",
+     "text": "caveatbrush",
+     "mood": "friendly product",
+     "tested": true
+    },
+    {
+     "display": "caveatbrush",
+     "text": "bebasneue",
+     "mood": "energetic brush",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "bigshouldersstencildisplay",
+   "family": "Big Shoulders Stencil Display",
+   "category": "stencil",
+   "tags": [
+    "industrial",
+    "military crate",
+    "shipping"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "bigshouldersstencildisplay/OFL.txt",
+   "files": [
+    "bigshouldersstencildisplay/BigShouldersStencilDisplay[wght].ttf"
+   ],
+   "styles": [
+    "Thin"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 100.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "bigshouldersstencildisplay/BigShouldersStencilDisplay[wght].ttf",
+     "axes": {
+      "wght": 800
+     }
+    },
+    "text": {
+     "file": "bigshouldersstencildisplay/BigShouldersStencilDisplay[wght].ttf",
+     "axes": {
+      "wght": 600
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "bigshouldersstencildisplay",
+     "text": "ibmplexmono",
+     "mood": "shipping crate industrial",
+     "tested": true
+    },
+    {
+     "display": "bigshouldersstencildisplay",
+     "text": "barlowcondensed",
+     "mood": "construction site",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "sairastencilone",
+   "family": "Saira Stencil One",
+   "category": "stencil",
+   "tags": [
+    "tech stencil",
+    "motorsport",
+    "hardware"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "sairastencilone/OFL.txt",
+   "files": [
+    "sairastencilone/SairaStencilOne-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "sairastencilone/SairaStencilOne-Regular.ttf"
+    },
+    "text": {
+     "file": "sairastencilone/SairaStencilOne-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "sairastencilone",
+     "text": "robotoslab",
+     "mood": "hardware manual",
+     "tested": true
+    },
+    {
+     "display": "sairastencilone",
+     "text": "jetbrainsmono",
+     "mood": "tech stencil HUD",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "stardosstencil",
+   "family": "Stardos Stencil",
+   "category": "stencil",
+   "tags": [
+    "military",
+    "archival crate",
+    "rugged"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "stardosstencil/OFL.txt",
+   "files": [
+    "stardosstencil/StardosStencil-Bold.ttf",
+    "stardosstencil/StardosStencil-Regular.ttf"
+   ],
+   "styles": [
+    "Bold",
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "stardosstencil/StardosStencil-Bold.ttf"
+    },
+    "text": {
+     "file": "stardosstencil/StardosStencil-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "stardosstencil",
+     "text": "ibmplexmono",
+     "mood": "military archive",
+     "tested": true
+    },
+    {
+     "display": "stardosstencil",
+     "text": "bitter",
+     "mood": "field report",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "nunito",
+   "family": "Nunito",
+   "category": "rounded",
+   "tags": [
+    "friendly",
+    "kids science",
+    "soft"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "nunito/OFL.txt",
+   "files": [
+    "nunito/Nunito-Italic[wght].ttf",
+    "nunito/Nunito[wght].ttf"
+   ],
+   "styles": [
+    "ExtraLight Italic",
+    "ExtraLight"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 200.0,
+     "max": 1000.0,
+     "default": 200.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "nunito/Nunito[wght].ttf",
+     "axes": {
+      "wght": 900
+     },
+     "italic_file": "nunito/Nunito-Italic[wght].ttf"
+    },
+    "text": {
+     "file": "nunito/Nunito[wght].ttf",
+     "axes": {
+      "wght": 600
+     },
+     "italic_file": "nunito/Nunito-Italic[wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "youngserif",
+     "text": "nunito",
+     "mood": "vintage science for everyone",
+     "tested": true
+    },
+    {
+     "display": "fredoka",
+     "text": "nunito",
+     "mood": "cartoon fun facts",
+     "tested": true
+    },
+    {
+     "display": "baloo2",
+     "text": "nunito",
+     "mood": "chunky playful",
+     "tested": true
+    },
+    {
+     "display": "nunito",
+     "text": "dmmono",
+     "mood": "soft science",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "fredoka",
+   "family": "Fredoka",
+   "category": "rounded",
+   "tags": [
+    "playful",
+    "cartoon",
+    "bubbly"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "fredoka/OFL.txt",
+   "files": [
+    "fredoka/Fredoka[wdth,wght].ttf"
+   ],
+   "styles": [
+    "Light"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 300.0,
+     "max": 700.0,
+     "default": 300.0
+    },
+    {
+     "tag": "wdth",
+     "min": 75.0,
+     "max": 125.0,
+     "default": 100.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "fredoka/Fredoka[wdth,wght].ttf",
+     "axes": {
+      "wght": 600,
+      "wdth": 100
+     }
+    },
+    "text": {
+     "file": "fredoka/Fredoka[wdth,wght].ttf",
+     "axes": {
+      "wght": 500,
+      "wdth": 100
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "fredoka",
+     "text": "nunito",
+     "mood": "cartoon fun facts",
+     "tested": true
+    },
+    {
+     "display": "fredoka",
+     "text": "kalam",
+     "mood": "playful notes",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "baloo2",
+   "family": "Baloo 2",
+   "category": "rounded",
+   "tags": [
+    "chunky playful",
+    "fun facts",
+    "warm"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "baloo2/OFL.txt",
+   "files": [
+    "baloo2/Baloo2[wght].ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 400.0,
+     "max": 800.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "baloo2/Baloo2[wght].ttf",
+     "axes": {
+      "wght": 800
+     }
+    },
+    "text": {
+     "file": "baloo2/Baloo2[wght].ttf",
+     "axes": {
+      "wght": 600
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "kalam",
+     "text": "baloo2",
+     "mood": "sketchbook kids",
+     "tested": true
+    },
+    {
+     "display": "baloo2",
+     "text": "nunito",
+     "mood": "chunky playful",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "unbounded",
+   "family": "Unbounded",
+   "category": "wide extended",
+   "tags": [
+    "loud tech",
+    "crypto-era",
+    "future"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "unbounded/OFL.txt",
+   "files": [
+    "unbounded/Unbounded[wght].ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 200.0,
+     "max": 900.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "unbounded/Unbounded[wght].ttf",
+     "axes": {
+      "wght": 800
+     }
+    },
+    "text": {
+     "file": "unbounded/Unbounded[wght].ttf",
+     "axes": {
+      "wght": 500
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "unbounded",
+     "text": "manrope",
+     "mood": "loud tech",
+     "tested": true
+    },
+    {
+     "display": "unbounded",
+     "text": "jetbrainsmono",
+     "mood": "neon data",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "michroma",
+   "family": "Michroma",
+   "category": "wide extended",
+   "tags": [
+    "space",
+    "automotive",
+    "sci-fi"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "michroma/OFL.txt",
+   "files": [
+    "michroma/Michroma-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "michroma/Michroma-Regular.ttf"
+    },
+    "text": {
+     "file": "michroma/Michroma-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "architectsdaughter",
+     "text": "michroma",
+     "mood": "blueprint notes",
+     "tested": true
+    },
+    {
+     "display": "michroma",
+     "text": "dmmono",
+     "mood": "space mission",
+     "tested": true
+    },
+    {
+     "display": "michroma",
+     "text": "robotoslab",
+     "mood": "automotive manual",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "kronaone",
+   "family": "Krona One",
+   "category": "wide extended",
+   "tags": [
+    "retro wide",
+    "Scandinavian",
+    "poster"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "kronaone/OFL.txt",
+   "files": [
+    "kronaone/KronaOne-Regular.ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "kronaone/KronaOne-Regular.ttf"
+    },
+    "text": {
+     "file": "kronaone/KronaOne-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "kronaone",
+     "text": "urbanist",
+     "mood": "retro wide poster",
+     "tested": true
+    },
+    {
+     "display": "kronaone",
+     "text": "spacemono",
+     "mood": "70s sci-fi",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "syne",
+   "family": "Syne",
+   "category": "wide extended",
+   "tags": [
+    "art gallery",
+    "experimental",
+    "avant"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "syne/OFL.txt",
+   "files": [
+    "syne/Syne[wght].ttf"
+   ],
+   "styles": [
+    "Regular"
+   ],
+   "axes": [
+    {
+     "tag": "wght",
+     "min": 400.0,
+     "max": 800.0,
+     "default": 400.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "syne/Syne[wght].ttf",
+     "axes": {
+      "wght": 800
+     }
+    },
+    "text": {
+     "file": "syne/Syne[wght].ttf",
+     "axes": {
+      "wght": 600
+     }
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "syne",
+     "text": "instrumentsans",
+     "mood": "art gallery",
+     "tested": true
+    },
+    {
+     "display": "syne",
+     "text": "ibmplexmono",
+     "mood": "experimental lab",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "anybody",
+   "family": "Anybody",
+   "category": "wide extended",
+   "tags": [
+    "variable width",
+    "sport",
+    "kinetic type"
+   ],
+   "license": "OFL-1.1",
+   "license_file": "anybody/OFL.txt",
+   "files": [
+    "anybody/Anybody-Italic[wdth,wght].ttf",
+    "anybody/Anybody[wdth,wght].ttf"
+   ],
+   "styles": [
+    "Thin Italic",
+    "Thin"
+   ],
+   "axes": [
+    {
+     "tag": "wdth",
+     "min": 50.0,
+     "max": 150.0,
+     "default": 100.0
+    },
+    {
+     "tag": "wght",
+     "min": 100.0,
+     "max": 900.0,
+     "default": 100.0
+    }
+   ],
+   "roles": {
+    "display": {
+     "file": "anybody/Anybody[wdth,wght].ttf",
+     "axes": {
+      "wght": 900,
+      "wdth": 130
+     },
+     "italic_file": "anybody/Anybody-Italic[wdth,wght].ttf"
+    },
+    "text": {
+     "file": "anybody/Anybody[wdth,wght].ttf",
+     "axes": {
+      "wght": 500,
+      "wdth": 100
+     },
+     "italic_file": "anybody/Anybody-Italic[wdth,wght].ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "anybody",
+     "text": "hankengrotesk",
+     "mood": "kinetic sport",
+     "tested": true
+    },
+    {
+     "display": "anybody",
+     "text": "jetbrainsmono",
+     "mood": "kinetic data",
+     "tested": true
+    }
+   ]
+  },
+  {
+   "id": "syncopate",
+   "family": "Syncopate",
+   "category": "wide extended",
+   "tags": [
+    "space",
+    "luxury tech",
+    "minimal caps"
+   ],
+   "license": "Apache-2.0",
+   "license_file": "syncopate/LICENSE.txt",
+   "files": [
+    "syncopate/Syncopate-Bold.ttf",
+    "syncopate/Syncopate-Regular.ttf"
+   ],
+   "styles": [
+    "Bold",
+    "Regular"
+   ],
+   "axes": [],
+   "roles": {
+    "display": {
+     "file": "syncopate/Syncopate-Bold.ttf"
+    },
+    "text": {
+     "file": "syncopate/Syncopate-Regular.ttf"
+    }
+   },
+   "missing_basic_glyphs": "",
+   "missing_typographic_glyphs": "",
+   "caps_only": false,
+   "pairings": [
+    {
+     "display": "bodonimoda",
+     "text": "syncopate",
+     "mood": "high fashion caps",
+     "tested": true
+    },
+    {
+     "display": "syncopate",
+     "text": "manrope",
+     "mood": "luxury tech",
+     "tested": true
+    },
+    {
+     "display": "syncopate",
+     "text": "dmmono",
+     "mood": "space minimal",
+     "tested": true
+    }
+   ]
+  }
+ ]
+}

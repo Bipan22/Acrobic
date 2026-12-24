@@ -1,0 +1,19 @@
+{
+ "videos": [
+  {
+   "slug": "pyramid-weight-v1-rejected",
+   "when": "2026-12-24 00:50 NPT",
+   "fonts": [
+    "anton"
+   ],
+   "palette": "red-white",
+   "worlds": [
+    "dark-arena-spotlight",
+    "pictogram-diagram"
+   ],
+   "transitions": [
+    "camera-dolly"
+   ]
+  }
+ ]
+}

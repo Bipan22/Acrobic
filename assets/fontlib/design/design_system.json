@@ -1,0 +1,1411 @@
+{
+ "worlds": [
+  {
+   "id": "schematic-overlay",
+   "name": "Schematic overlay",
+   "build": "proc+asset",
+   "look": "Hairline vector drafting (dimension lines, force vectors, centre-of-mass dots, angle arcs) drawn ON TOP of a real plate or inside a dark depth volume. Lines draw on stroke by stroke; labels on leader lines. Never a paper/blueprint sheet.",
+   "topics": [
+    "engineering",
+    "physics",
+    "how it works",
+    "body",
+    "architecture",
+    "sport"
+   ],
+   "moods": [
+    "precise",
+    "curious",
+    "calm"
+   ],
+   "fonts": [
+    "mono",
+    "grotesk",
+    "handwritten/marker",
+    "wide extended"
+   ],
+   "how": "Polyline stroke-on with cumulative-length masks (cv2.polylines on a supersampled layer), arrowheads as tiny triangles, dashed construction lines; plate untouched underneath."
+  },
+  {
+   "id": "isometric-diorama",
+   "name": "Isometric diorama",
+   "build": "proc",
+   "look": "A floating isometric block world (30\u00b0 iso) built from extruded prisms with flat-shaded faces, cast as a miniature island hovering over a soft two-stop gradient void. Objects assemble block by block.",
+   "topics": [
+    "how it works",
+    "geography",
+    "city",
+    "engineering",
+    "history",
+    "money"
+   ],
+   "moods": [
+    "playful",
+    "precise",
+    "calm"
+   ],
+   "fonts": [
+    "geometric sans",
+    "rounded",
+    "grotesk"
+   ],
+   "how": "Iso projection of boxes/cylinders in numpy, painter's-algorithm sort, 3 face shades from palette (top/left/right), ambient-occlusion contact shadow as blurred ellipse; camera = 2D pan/zoom on the iso plane."
+  },
+  {
+   "id": "xray-cutaway",
+   "name": "X-ray / cutaway",
+   "build": "asset+proc",
+   "look": "A real object or body; a moving scan band or circular lens reveals an internal layer (skeleton, structure, load paths) drawn as luminous line-art inside the mask only. Outside the mask the plate keeps its natural light.",
+   "topics": [
+    "body",
+    "engineering",
+    "animals",
+    "food",
+    "how it works"
+   ],
+   "moods": [
+    "curious",
+    "mysterious",
+    "precise"
+   ],
+   "fonts": [
+    "mono",
+    "grotesk",
+    "condensed display"
+   ],
+   "how": "Second layer = edge/line-art of a cutout (Canny + dilate) or hand-authored SVG skeleton; revealed with an animated soft mask (band, circle, wipe). No grade on the base plate."
+  },
+  {
+   "id": "macro-tabletop",
+   "name": "Macro tabletop",
+   "build": "depth",
+   "look": "Extreme close-up of real materials (skin, fabric, chalk, rope, grains) with shallow depth of field, slow rack focus and a slide/orbit; tiny labels on leader lines float in the bokeh.",
+   "topics": [
+    "body",
+    "food",
+    "materials",
+    "nature",
+    "sport"
+   ],
+   "moods": [
+    "calm",
+    "sensory",
+    "luxury",
+    "curious"
+   ],
+   "fonts": [
+    "editorial serif",
+    "didone",
+    "mono"
+   ],
+   "how": "CC0/PD macro photo or footage + depth map (Depth Anything V2 Small, Apache-2.0) -> depth-dependent blur for rack focus and 2.5D parallax dolly."
+  },
+  {
+   "id": "data-field",
+   "name": "Data field",
+   "build": "proc",
+   "look": "An infinite perspective floor of dots/ticks; numbers become physical: unit grids that fill, bars that rise to scale, counters that roll, stacked figures vs a known reference (a person, a bus, a floor).",
+   "topics": [
+    "money",
+    "physics",
+    "scale",
+    "sport",
+    "health",
+    "population"
+   ],
+   "moods": [
+    "punchy",
+    "precise",
+    "surprising"
+   ],
+   "fonts": [
+    "condensed display",
+    "mono",
+    "grotesk",
+    "wide extended"
+   ],
+   "how": "Perspective-projected dot grid in numpy, instanced unit glyphs, rolling digits rendered per-glyph with vertical slot masks, bars with overshoot easing."
+  },
+  {
+   "id": "moving-map",
+   "name": "Moving map / terrain",
+   "build": "proc+asset",
+   "look": "A map that changes every sentence: coastlines and borders from Natural Earth, hillshade relief, routes that draw, regions that fill; camera flies and tilts to 2.5D.",
+   "topics": [
+    "geography",
+    "history",
+    "travel",
+    "nature",
+    "war"
+   ],
+   "moods": [
+    "epic",
+    "calm",
+    "curious"
+   ],
+   "fonts": [
+    "editorial serif",
+    "condensed display",
+    "grotesk",
+    "mono"
+   ],
+   "how": "Natural Earth (public domain) shapefiles rasterised with PIL; SRTM/hillshade (public domain) as relief; perspective warp (cv2.warpPerspective) for tilt."
+  },
+  {
+   "id": "archive-projector",
+   "name": "Archive projector",
+   "build": "asset",
+   "look": "Public-domain newsreel/photo footage shown as-is, framed as an object in space (a floating frame, a wall projection, a contact strip), with dated captions and handwritten notes. No colour grade added.",
+   "topics": [
+    "history",
+    "sport",
+    "engineering",
+    "culture"
+   ],
+   "moods": [
+    "nostalgic",
+    "calm",
+    "serious"
+   ],
+   "fonts": [
+    "editorial serif",
+    "condensed display",
+    "stencil",
+    "mono",
+    "handwritten/marker"
+   ],
+   "how": "archive.org / Library of Congress / Wikimedia PD clips via the archive-public-domain-footage workflow; frame-in-space with perspective warp and soft shadow; film-gate jitter only on the frame edge."
+  },
+  {
+   "id": "kinetic-type-stage",
+   "name": "Kinetic type stage",
+   "build": "proc",
+   "look": "Type IS the set: giant words built as 2.5D slabs in space; camera dollies past letters, words stack, squash, swap and form shapes (a pyramid of words). Plates may sit inside letter counters.",
+   "topics": [
+    "any",
+    "psychology",
+    "language",
+    "sport",
+    "physics"
+   ],
+   "moods": [
+    "punchy",
+    "playful",
+    "energetic"
+   ],
+   "fonts": [
+    "condensed display",
+    "wide extended",
+    "grotesk",
+    "didone"
+   ],
+   "how": "Per-glyph rendering with PIL into layers, z-depth per word with perspective scale, extrusion by stacking offset copies in a darker palette shade; image-in-text via glyph masks."
+  },
+  {
+   "id": "cutout-collage",
+   "name": "Cutout collage",
+   "build": "asset+proc",
+   "look": "Real photo cutouts (people, objects) layered at different depths over a flat colour field or a real plate; hard drop shadows, sticker outlines, hand-drawn scribbles; pieces snap and wobble in on steps.",
+   "topics": [
+    "culture",
+    "history",
+    "psychology",
+    "sport",
+    "food"
+   ],
+   "moods": [
+    "playful",
+    "energetic",
+    "quirky"
+   ],
+   "fonts": [
+    "grotesk",
+    "handwritten/marker",
+    "didone",
+    "condensed display"
+   ],
+   "how": "birefnet cutouts from licensed photos, white/ink sticker stroke via mask dilation, step-time animation (12 fps hold) for a crafted feel, parallax by depth order. Never a paper texture background."
+  },
+  {
+   "id": "scanner-hud",
+   "name": "Scanner HUD",
+   "build": "asset+proc",
+   "look": "Real footage seen through an instrument: reticles, tracking boxes, readouts, tick rulers, waveform strips, a sweeping scan line; numbers update live as the narration states them.",
+   "topics": [
+    "tech",
+    "body",
+    "sport",
+    "space",
+    "animals",
+    "physics"
+   ],
+   "moods": [
+    "precise",
+    "tense",
+    "futuristic"
+   ],
+   "fonts": [
+    "mono",
+    "wide extended",
+    "condensed display"
+   ],
+   "how": "Vector UI drawn per frame (thin strokes, corner brackets), boxes keyframed to subject (or optical-flow tracked with cv2), digits from a mono font with roll."
+  },
+  {
+   "id": "depth-parallax-location",
+   "name": "Living photograph",
+   "build": "depth",
+   "look": "A single real location photo becomes a slow 2.5D shot: foreground separates, camera pushes in or orbits slightly, natural light untouched; type sits in the depth between layers (behind the subject, in front of the sky).",
+   "topics": [
+    "history",
+    "travel",
+    "nature",
+    "sport",
+    "culture"
+   ],
+   "moods": [
+    "calm",
+    "epic",
+    "nostalgic"
+   ],
+   "fonts": [
+    "editorial serif",
+    "didone",
+    "condensed display",
+    "geometric sans"
+   ],
+   "how": "Depth map + layered inpainting (cv2.inpaint for disocclusions), text inserted at a depth plane using the subject mask as occluder."
+  },
+  {
+   "id": "sim-sandbox",
+   "name": "Simulation sandbox",
+   "build": "proc",
+   "look": "A clean physics sandbox: rigid bodies and springs actually simulated (stacking, toppling, load sharing), force arrows scaled to real values, slow-motion and freeze-frames with measurements.",
+   "topics": [
+    "physics",
+    "engineering",
+    "sport",
+    "body"
+   ],
+   "moods": [
+    "precise",
+    "curious",
+    "playful"
+   ],
+   "fonts": [
+    "mono",
+    "geometric sans",
+    "grotesk",
+    "slab"
+   ],
+   "how": "Small numpy verlet/spring solver, results drawn as shapes; vectors and labels from solver output so numbers are real; ground plane as a horizon gradient."
+  },
+  {
+   "id": "lowpoly-terrain",
+   "name": "Faceted low-poly world",
+   "build": "proc",
+   "look": "A faceted, triangulated landscape or object (Delaunay mesh) with flat-shaded facets lit by one direction; characters as simple faceted figures; camera glides across. Not flat pictograms.",
+   "topics": [
+    "nature",
+    "space",
+    "geography",
+    "animals",
+    "history"
+   ],
+   "moods": [
+    "calm",
+    "playful",
+    "epic"
+   ],
+   "fonts": [
+    "geometric sans",
+    "rounded",
+    "wide extended"
+   ],
+   "how": "scipy.spatial.Delaunay on jittered points, heightfield, Lambert shading per facet from palette ramp; figures as triangulated silhouettes."
+  },
+  {
+   "id": "cosmic-scale",
+   "name": "Cosmic scale",
+   "build": "asset+proc",
+   "look": "Zoom-out/zoom-in through orders of magnitude: real NASA/ESA imagery and a procedural starfield; scale bars with powers of ten; objects compared side by side at true size.",
+   "topics": [
+    "space",
+    "scale",
+    "physics",
+    "nature"
+   ],
+   "moods": [
+    "epic",
+    "awe",
+    "calm"
+   ],
+   "fonts": [
+    "wide extended",
+    "editorial serif",
+    "mono",
+    "geometric sans"
+   ],
+   "how": "NASA (public domain) / ESA (CC BY 4.0, credit) imagery, procedural stars with depth parallax, log-scale zoom with continuous scale bar."
+  },
+  {
+   "id": "telestrator",
+   "name": "Telestrator on footage",
+   "build": "asset+proc",
+   "look": "Real action footage paused and drawn on like a sports breakdown: marker circles, arrows, freeze-frame spotlights (a mask, not a grade), replay scrub with speed ramps.",
+   "topics": [
+    "sport",
+    "body",
+    "animals",
+    "physics",
+    "dance"
+   ],
+   "moods": [
+    "energetic",
+    "analytical",
+    "punchy"
+   ],
+   "fonts": [
+    "handwritten/marker",
+    "condensed display",
+    "grotesk"
+   ],
+   "how": "Freeze via frame hold, strokes drawn with noise-jittered width, arrows with hand wobble, speed ramp with frame blending (cv2.addWeighted)."
+  },
+  {
+   "id": "split-lab",
+   "name": "Split-screen lab",
+   "build": "mix",
+   "look": "The frame divides into 2-4 live panels that compare (then vs now, small vs big, right vs wrong); dividers slide, panels swap, one expands to full frame on the punchline.",
+   "topics": [
+    "any",
+    "comparison",
+    "sport",
+    "health",
+    "history"
+   ],
+   "moods": [
+    "analytical",
+    "punchy",
+    "calm"
+   ],
+   "fonts": [
+    "grotesk",
+    "condensed display",
+    "mono",
+    "slab"
+   ],
+   "how": "Panel layout engine with animated rects (each panel renders its own sub-world), rounded masks, gutter in palette shade."
+  },
+  {
+   "id": "silhouette-sky",
+   "name": "Silhouette sky",
+   "build": "asset+proc",
+   "look": "Figures and structures as crisp silhouettes against a real dawn/dusk sky plate (natural light), with long shadow shapes and minimal type; poetic, calm.",
+   "topics": [
+    "history",
+    "sport",
+    "nature",
+    "culture",
+    "human body"
+   ],
+   "moods": [
+    "calm",
+    "poetic",
+    "epic"
+   ],
+   "fonts": [
+    "editorial serif",
+    "didone",
+    "geometric sans",
+    "wide extended"
+   ],
+   "how": "Real sky photo (CC0) + birefnet cutouts filled solid with the palette shade; rim highlight from mask edge; parallax layers."
+  },
+  {
+   "id": "glass-panels",
+   "name": "Frosted glass panels",
+   "build": "asset+proc",
+   "look": "Floating translucent rounded panels (frosted blur of whatever is behind, thin bright edge) carrying stats and diagrams over a real plate; panels slide in depth.",
+   "topics": [
+    "tech",
+    "health",
+    "money",
+    "science"
+   ],
+   "moods": [
+    "clean",
+    "futuristic",
+    "calm",
+    "luxury"
+   ],
+   "fonts": [
+    "geometric sans",
+    "grotesk",
+    "mono"
+   ],
+   "how": "Region blur (cv2.GaussianBlur) under a rounded mask + 1px edge highlight + soft shadow; the blur is of the plate itself, not a colour grade."
+  }
+ ],
+ "devices": [
+  {
+   "id": "match-cut-shape",
+   "kind": "transition",
+   "name": "Shape match cut",
+   "dur": "0.0 cut (+0.25 s settle)",
+   "ease": "cut, then easeOutCubic settle",
+   "worlds": [
+    "any"
+   ],
+   "signature": true,
+   "note": "Cut on a shared silhouette (pyramid triangle -> mountain -> chart peak)."
+  },
+  {
+   "id": "whip-pan-blur",
+   "kind": "transition",
+   "name": "Whip pan",
+   "dur": "0.25-0.35 s",
+   "ease": "easeInExpo out / easeOutExpo in, directional blur 40-80 px peak",
+   "worlds": [
+    "depth-parallax-location",
+    "telestrator",
+    "archive-projector",
+    "cutout-collage"
+   ],
+   "signature": true
+  },
+  {
+   "id": "iris-mask",
+   "kind": "transition",
+   "name": "Iris / lens wipe",
+   "dur": "0.45-0.6 s",
+   "ease": "easeInOutCubic",
+   "worlds": [
+    "xray-cutaway",
+    "macro-tabletop",
+    "scanner-hud"
+   ],
+   "signature": true
+  },
+  {
+   "id": "dolly-through-letter",
+   "kind": "transition",
+   "name": "Fly through a letter counter",
+   "dur": "0.6-0.8 s",
+   "ease": "easeInQuart into counter, easeOutQuint out",
+   "worlds": [
+    "kinetic-type-stage"
+   ],
+   "signature": true
+  },
+  {
+   "id": "zoom-through-object",
+   "kind": "transition",
+   "name": "Push into object (macro to micro)",
+   "dur": "0.7-1.0 s",
+   "ease": "easeInOutQuint on log scale",
+   "worlds": [
+    "cosmic-scale",
+    "macro-tabletop",
+    "xray-cutaway"
+   ],
+   "signature": true
+  },
+  {
+   "id": "panel-split",
+   "kind": "transition",
+   "name": "Frame splits into panels",
+   "dur": "0.4-0.5 s",
+   "ease": "easeOutBack (overshoot 1.06)",
+   "worlds": [
+    "split-lab"
+   ],
+   "signature": true
+  },
+  {
+   "id": "slide-stack",
+   "kind": "transition",
+   "name": "Card slide stack",
+   "dur": "0.35-0.45 s",
+   "ease": "easeOutQuint, next card enters 0.08 s before old exits",
+   "worlds": [
+    "glass-panels",
+    "cutout-collage",
+    "split-lab"
+   ],
+   "signature": true
+  },
+  {
+   "id": "map-flyto",
+   "kind": "transition",
+   "name": "Map fly-to",
+   "dur": "1.0-1.6 s",
+   "ease": "easeInOutSine with zoom-out/zoom-in arc",
+   "worlds": [
+    "moving-map",
+    "lowpoly-terrain"
+   ],
+   "signature": true
+  },
+  {
+   "id": "iso-rotate",
+   "kind": "transition",
+   "name": "Diorama quarter-turn",
+   "dur": "0.6-0.8 s",
+   "ease": "easeInOutCubic",
+   "worlds": [
+    "isometric-diorama"
+   ],
+   "signature": true
+  },
+  {
+   "id": "ink-line-wipe",
+   "kind": "transition",
+   "name": "Line-draw wipe",
+   "dur": "0.5-0.7 s",
+   "ease": "linear stroke speed, easeOut on fill",
+   "worlds": [
+    "schematic-overlay",
+    "telestrator"
+   ],
+   "signature": true
+  },
+  {
+   "id": "scanline-sweep",
+   "kind": "transition",
+   "name": "Scan-line reveal",
+   "dur": "0.5-0.8 s",
+   "ease": "linear sweep, 0.1 s glow tail",
+   "worlds": [
+    "scanner-hud",
+    "xray-cutaway"
+   ],
+   "signature": true
+  },
+  {
+   "id": "film-gate-slip",
+   "kind": "transition",
+   "name": "Frame slip (projector)",
+   "dur": "0.2-0.3 s",
+   "ease": "step 2 frames + easeOutCubic",
+   "worlds": [
+    "archive-projector"
+   ],
+   "signature": true
+  },
+  {
+   "id": "depth-rack",
+   "kind": "transition",
+   "name": "Rack-focus transition",
+   "dur": "0.5-0.8 s",
+   "ease": "easeInOutSine on blur radius",
+   "worlds": [
+    "macro-tabletop",
+    "depth-parallax-location"
+   ],
+   "signature": true
+  },
+  {
+   "id": "silhouette-pass",
+   "kind": "transition",
+   "name": "Foreground wipe (silhouette passes camera)",
+   "dur": "0.3-0.45 s",
+   "ease": "linear move, motion blur",
+   "worlds": [
+    "silhouette-sky",
+    "depth-parallax-location",
+    "cutout-collage"
+   ],
+   "signature": true
+  },
+  {
+   "id": "sim-freeze-cut",
+   "kind": "transition",
+   "name": "Freeze-frame cut to diagram",
+   "dur": "0.15 s flash-free hold + 0.3 s draw",
+   "ease": "hold, then easeOutCubic",
+   "worlds": [
+    "sim-sandbox",
+    "telestrator",
+    "schematic-overlay"
+   ],
+   "signature": true
+  },
+  {
+   "id": "mosaic-resolve",
+   "kind": "transition",
+   "name": "Tile mosaic resolve",
+   "dur": "0.5-0.7 s",
+   "ease": "per-tile stagger 15-25 ms, easeOutCubic",
+   "worlds": [
+    "data-field",
+    "lowpoly-terrain",
+    "isometric-diorama"
+   ],
+   "signature": true
+  },
+  {
+   "id": "word-stack-build",
+   "kind": "type",
+   "name": "Word-stack build (words form the subject)",
+   "dur": "0.08-0.12 s per word",
+   "ease": "easeOutBack 1.1",
+   "worlds": [
+    "kinetic-type-stage"
+   ]
+  },
+  {
+   "id": "mask-slide-reveal",
+   "kind": "type",
+   "name": "Masked slide-up per line",
+   "dur": "0.3-0.4 s/line, 60 ms stagger",
+   "ease": "easeOutQuint",
+   "worlds": [
+    "any"
+   ]
+  },
+  {
+   "id": "variable-weight-breath",
+   "kind": "type",
+   "name": "Variable-axis weight/width pulse on stress word",
+   "dur": "0.25 s up, 0.4 s down",
+   "ease": "easeOutSine",
+   "worlds": [
+    "kinetic-type-stage",
+    "data-field"
+   ],
+   "note": "Uses wght/wdth axes in fonts.json"
+  },
+  {
+   "id": "type-on-mono",
+   "kind": "type",
+   "name": "Mono type-on with caret",
+   "dur": "25-35 ms/char",
+   "ease": "linear, caret blink 0.5 s",
+   "worlds": [
+    "scanner-hud",
+    "schematic-overlay",
+    "glass-panels"
+   ]
+  },
+  {
+   "id": "handwritten-annotate",
+   "kind": "type",
+   "name": "Handwritten note writes itself",
+   "dur": "0.5-0.9 s",
+   "ease": "stroke-order wipe, linear",
+   "worlds": [
+    "telestrator",
+    "cutout-collage",
+    "schematic-overlay"
+   ]
+  },
+  {
+   "id": "karaoke-caption",
+   "kind": "type",
+   "name": "Word-time captions (spoken word highlight)",
+   "dur": "per word from whisper times",
+   "ease": "0.06 s colour snap",
+   "worlds": [
+    "any"
+   ],
+   "note": "Vary caption position/case/box per look, never one fixed caption style."
+  },
+  {
+   "id": "counter-roll",
+   "kind": "data",
+   "name": "Rolling counter",
+   "dur": "0.6-1.2 s",
+   "ease": "easeOutExpo, digits slot-masked",
+   "worlds": [
+    "data-field",
+    "scanner-hud",
+    "glass-panels"
+   ]
+  },
+  {
+   "id": "bar-to-scale",
+   "kind": "data",
+   "name": "Bar rises to true scale vs reference",
+   "dur": "0.6-0.9 s",
+   "ease": "easeOutBack 1.04",
+   "worlds": [
+    "data-field",
+    "split-lab"
+   ]
+  },
+  {
+   "id": "unit-grid-fill",
+   "kind": "data",
+   "name": "Unit grid fills (1 icon = N)",
+   "dur": "0.8-1.5 s",
+   "ease": "stagger 8-15 ms/unit",
+   "worlds": [
+    "data-field",
+    "isometric-diorama"
+   ]
+  },
+  {
+   "id": "force-vector-grow",
+   "kind": "diagram",
+   "name": "Force arrows grow to magnitude",
+   "dur": "0.35-0.5 s",
+   "ease": "easeOutCubic",
+   "worlds": [
+    "schematic-overlay",
+    "sim-sandbox",
+    "telestrator",
+    "xray-cutaway"
+   ]
+  },
+  {
+   "id": "leader-label",
+   "kind": "diagram",
+   "name": "Leader-line callout",
+   "dur": "0.25 s line + 0.2 s label",
+   "ease": "easeOutQuad",
+   "worlds": [
+    "macro-tabletop",
+    "schematic-overlay",
+    "xray-cutaway",
+    "scanner-hud"
+   ]
+  },
+  {
+   "id": "exploded-view",
+   "kind": "diagram",
+   "name": "Exploded view (parts separate on an axis)",
+   "dur": "0.8-1.2 s",
+   "ease": "easeInOutCubic, 40 ms stagger",
+   "worlds": [
+    "isometric-diorama",
+    "xray-cutaway",
+    "schematic-overlay"
+   ]
+  },
+  {
+   "id": "tracking-box",
+   "kind": "diagram",
+   "name": "Tracking box locks on",
+   "dur": "0.3 s acquire",
+   "ease": "easeOutBack + 2 frame jitter",
+   "worlds": [
+    "scanner-hud",
+    "telestrator"
+   ]
+  },
+  {
+   "id": "path-draw",
+   "kind": "diagram",
+   "name": "Path/route draws with travelling dot",
+   "dur": "1-2 s",
+   "ease": "easeInOutSine",
+   "worlds": [
+    "moving-map",
+    "schematic-overlay",
+    "lowpoly-terrain"
+   ]
+  },
+  {
+   "id": "parallax-push",
+   "kind": "camera",
+   "name": "2.5D parallax push-in",
+   "dur": "2-4 s (whole shot)",
+   "ease": "easeInOutSine",
+   "worlds": [
+    "depth-parallax-location",
+    "macro-tabletop",
+    "silhouette-sky",
+    "cutout-collage"
+   ]
+  },
+  {
+   "id": "orbit-turntable",
+   "kind": "camera",
+   "name": "Pseudo-orbit (layer shear + parallax)",
+   "dur": "2-3 s",
+   "ease": "linear with soft ends",
+   "worlds": [
+    "isometric-diorama",
+    "macro-tabletop",
+    "lowpoly-terrain"
+   ]
+  },
+  {
+   "id": "speed-ramp",
+   "kind": "camera",
+   "name": "Speed ramp into freeze",
+   "dur": "0.4 s ramp",
+   "ease": "easeInCubic to 0.1x",
+   "worlds": [
+    "telestrator",
+    "archive-projector",
+    "sim-sandbox"
+   ]
+  },
+  {
+   "id": "log-zoom",
+   "kind": "camera",
+   "name": "Powers-of-ten zoom",
+   "dur": "1.5-3 s",
+   "ease": "exponential (constant perceived speed)",
+   "worlds": [
+    "cosmic-scale",
+    "data-field"
+   ]
+  },
+  {
+   "id": "step-time-wobble",
+   "kind": "camera",
+   "name": "Stop-motion step time (on twos/threes)",
+   "dur": "hold 2-3 frames",
+   "ease": "none (quantised), \u00b11.5\u00b0 wobble",
+   "worlds": [
+    "cutout-collage"
+   ]
+  },
+  {
+   "id": "sticker-pop",
+   "kind": "type",
+   "name": "Sticker pop with outline",
+   "dur": "0.2 s",
+   "ease": "easeOutBack 1.3",
+   "worlds": [
+    "cutout-collage",
+    "kinetic-type-stage"
+   ]
+  },
+  {
+   "id": "glass-float",
+   "kind": "camera",
+   "name": "Panels float on depth (z-drift)",
+   "dur": "continuous, 0.5-1 px/frame",
+   "ease": "sine drift",
+   "worlds": [
+    "glass-panels"
+   ]
+  }
+ ],
+ "palettes": [
+  {
+   "id": "glacier-signal",
+   "mood": [
+    "calm",
+    "precise",
+    "scientific"
+   ],
+   "colors": {
+    "field": "#0f1e2b",
+    "ink": "#eaf4f7",
+    "accent": "#5ed3f3",
+    "accent2": "#f6c453",
+    "shade": "#1f3a4d"
+   },
+   "contrast": {
+    "ink_on_field": 15.1,
+    "accent_on_field": 9.7,
+    "ink_on_shade": 10.6
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "ochre-ink",
+   "mood": [
+    "warm",
+    "documentary",
+    "archival"
+   ],
+   "colors": {
+    "field": "#1d1a16",
+    "ink": "#f3ead8",
+    "accent": "#d99a2b",
+    "accent2": "#6f8f72",
+    "shade": "#3a3128"
+   },
+   "contrast": {
+    "ink_on_field": 14.5,
+    "accent_on_field": 7.1,
+    "ink_on_shade": 10.7
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "lagoon-coral",
+   "mood": [
+    "playful",
+    "summer",
+    "friendly"
+   ],
+   "colors": {
+    "field": "#063b45",
+    "ink": "#fff7ec",
+    "accent": "#ff8a65",
+    "accent2": "#3fd0b6",
+    "shade": "#0c5563"
+   },
+   "contrast": {
+    "ink_on_field": 11.5,
+    "accent_on_field": 5.3,
+    "ink_on_shade": 7.9
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "moss-citrine",
+   "mood": [
+    "nature",
+    "calm",
+    "organic"
+   ],
+   "colors": {
+    "field": "#17231a",
+    "ink": "#f1f3e6",
+    "accent": "#c9e04a",
+    "accent2": "#8bb29a",
+    "shade": "#2d4232"
+   },
+   "contrast": {
+    "ink_on_field": 14.5,
+    "accent_on_field": 11.0,
+    "ink_on_shade": 9.7
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "ultramarine-lime",
+   "mood": [
+    "energetic",
+    "sport",
+    "loud"
+   ],
+   "colors": {
+    "field": "#1b1fb8",
+    "ink": "#f7f7f2",
+    "accent": "#c6ff3d",
+    "accent2": "#ff9ad5",
+    "shade": "#0d1070"
+   },
+   "contrast": {
+    "ink_on_field": 10.1,
+    "accent_on_field": 9.2,
+    "ink_on_shade": 14.7
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "graphite-saffron",
+   "mood": [
+    "serious",
+    "engineering",
+    "precise"
+   ],
+   "colors": {
+    "field": "#1c1d1f",
+    "ink": "#e9e7e2",
+    "accent": "#ffb000",
+    "accent2": "#8fa3b8",
+    "shade": "#34363a"
+   },
+   "contrast": {
+    "ink_on_field": 13.7,
+    "accent_on_field": 9.2,
+    "ink_on_shade": 9.8
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "plum-apricot",
+   "mood": [
+    "warm",
+    "luxury",
+    "story"
+   ],
+   "colors": {
+    "field": "#2a1530",
+    "ink": "#fbeee4",
+    "accent": "#ffb38a",
+    "accent2": "#b48ef0",
+    "shade": "#45264f"
+   },
+   "contrast": {
+    "ink_on_field": 14.8,
+    "accent_on_field": 9.7,
+    "ink_on_shade": 11.2
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "cobalt-chalk",
+   "mood": [
+    "clean",
+    "scientific",
+    "calm"
+   ],
+   "colors": {
+    "field": "#0b2a6f",
+    "ink": "#f4f6fb",
+    "accent": "#7fb2ff",
+    "accent2": "#ffd27a",
+    "shade": "#163c8c"
+   },
+   "contrast": {
+    "ink_on_field": 12.3,
+    "accent_on_field": 6.2,
+    "ink_on_shade": 9.4
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "pine-copper",
+   "mood": [
+    "documentary",
+    "outdoor",
+    "serious"
+   ],
+   "colors": {
+    "field": "#0f2621",
+    "ink": "#efe9df",
+    "accent": "#d1834a",
+    "accent2": "#9cc7b4",
+    "shade": "#1d3d35"
+   },
+   "contrast": {
+    "ink_on_field": 13.2,
+    "accent_on_field": 5.3,
+    "ink_on_shade": 9.8
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "sand-teal",
+   "mood": [
+    "calm",
+    "travel",
+    "geography"
+   ],
+   "colors": {
+    "field": "#e8dcc6",
+    "ink": "#1d2b2a",
+    "accent": "#0f8b8d",
+    "accent2": "#c4693b",
+    "shade": "#b9a888"
+   },
+   "contrast": {
+    "ink_on_field": 10.8,
+    "accent_on_field": 3.0,
+    "ink_on_shade": 6.3
+   },
+   "accent_ok_for_text": false
+  },
+  {
+   "id": "violet-mint-hud",
+   "mood": [
+    "futuristic",
+    "tech",
+    "tense"
+   ],
+   "colors": {
+    "field": "#120d24",
+    "ink": "#eef0ff",
+    "accent": "#7cf2c8",
+    "accent2": "#a78bfa",
+    "shade": "#271d48"
+   },
+   "contrast": {
+    "ink_on_field": 16.7,
+    "accent_on_field": 13.9,
+    "ink_on_shade": 13.7
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "mustard-navy",
+   "mood": [
+    "retro",
+    "vintage science",
+    "friendly"
+   ],
+   "colors": {
+    "field": "#14213d",
+    "ink": "#fdf6e3",
+    "accent": "#f2b632",
+    "accent2": "#e8846b",
+    "shade": "#23365e"
+   },
+   "contrast": {
+    "ink_on_field": 14.8,
+    "accent_on_field": 8.8,
+    "ink_on_shade": 11.1
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "bubblegum-ink",
+   "mood": [
+    "playful",
+    "quirky",
+    "kids"
+   ],
+   "colors": {
+    "field": "#ffd6e7",
+    "ink": "#1a1530",
+    "accent": "#5b3cf5",
+    "accent2": "#00b8a9",
+    "shade": "#f2a9c6"
+   },
+   "contrast": {
+    "ink_on_field": 13.4,
+    "accent_on_field": 4.7,
+    "ink_on_shade": 9.4
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "slate-amber-mono",
+   "mood": [
+    "analytical",
+    "data",
+    "neutral"
+   ],
+   "colors": {
+    "field": "#232a31",
+    "ink": "#f2f4f5",
+    "accent": "#ffc857",
+    "accent2": "#59c3c3",
+    "shade": "#38434d"
+   },
+   "contrast": {
+    "ink_on_field": 13.2,
+    "accent_on_field": 9.4,
+    "ink_on_shade": 9.2
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "espresso-cream",
+   "mood": [
+    "luxury",
+    "calm",
+    "editorial"
+   ],
+   "colors": {
+    "field": "#24170f",
+    "ink": "#f5ecdf",
+    "accent": "#e5c07b",
+    "accent2": "#b9775a",
+    "shade": "#3b2a1f"
+   },
+   "contrast": {
+    "ink_on_field": 14.9,
+    "accent_on_field": 10.1,
+    "ink_on_shade": 11.7
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "arctic-orange",
+   "mood": [
+    "sport",
+    "clean",
+    "energetic"
+   ],
+   "colors": {
+    "field": "#eef3f6",
+    "ink": "#0e1b26",
+    "accent": "#ff7a1a",
+    "accent2": "#2a6fdb",
+    "shade": "#c7d3dc"
+   },
+   "contrast": {
+    "ink_on_field": 15.6,
+    "accent_on_field": 2.3,
+    "ink_on_shade": 11.5
+   },
+   "accent_ok_for_text": false
+  },
+  {
+   "id": "forest-neon",
+   "mood": [
+    "tense",
+    "nocturnal",
+    "mysterious"
+   ],
+   "colors": {
+    "field": "#08140f",
+    "ink": "#e6f5ec",
+    "accent": "#39ff88",
+    "accent2": "#ffe66d",
+    "shade": "#123526"
+   },
+   "contrast": {
+    "ink_on_field": 16.7,
+    "accent_on_field": 14.2,
+    "ink_on_shade": 11.9
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "dusk-peach",
+   "mood": [
+    "poetic",
+    "calm",
+    "epic"
+   ],
+   "colors": {
+    "field": "#1f2140",
+    "ink": "#fff1e6",
+    "accent": "#ffb4a2",
+    "accent2": "#9ad1d4",
+    "shade": "#33365e"
+   },
+   "contrast": {
+    "ink_on_field": 14.1,
+    "accent_on_field": 9.1,
+    "ink_on_shade": 10.4
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "olive-sky",
+   "mood": [
+    "documentary",
+    "history",
+    "calm"
+   ],
+   "colors": {
+    "field": "#2b2d1f",
+    "ink": "#f0eee4",
+    "accent": "#9fd3ff",
+    "accent2": "#d9b44a",
+    "shade": "#44472f"
+   },
+   "contrast": {
+    "ink_on_field": 12.1,
+    "accent_on_field": 8.8,
+    "ink_on_shade": 8.3
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "cyan-magenta-print",
+   "mood": [
+    "loud",
+    "pop",
+    "energetic"
+   ],
+   "colors": {
+    "field": "#101018",
+    "ink": "#ffffff",
+    "accent": "#00c2ff",
+    "accent2": "#ff3fa4",
+    "shade": "#24243a"
+   },
+   "contrast": {
+    "ink_on_field": 18.9,
+    "accent_on_field": 9.2,
+    "ink_on_shade": 15.1
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "clay-sage",
+   "mood": [
+    "warm",
+    "human",
+    "calm"
+   ],
+   "colors": {
+    "field": "#efe4d6",
+    "ink": "#2a2420",
+    "accent": "#b8643c",
+    "accent2": "#6f8f7a",
+    "shade": "#d6c5b0"
+   },
+   "note": "light field: use for type-only frames/panels, not as a paper texture",
+   "contrast": {
+    "ink_on_field": 12.2,
+    "accent_on_field": 3.4,
+    "ink_on_shade": 9.1
+   },
+   "accent_ok_for_text": false
+  },
+  {
+   "id": "ink-gold-lux",
+   "mood": [
+    "luxury",
+    "dramatic",
+    "museum"
+   ],
+   "colors": {
+    "field": "#0c0c0f",
+    "ink": "#f2efe8",
+    "accent": "#d4af37",
+    "accent2": "#7d8590",
+    "shade": "#1e1e24"
+   },
+   "contrast": {
+    "ink_on_field": 17.0,
+    "accent_on_field": 9.3,
+    "ink_on_shade": 14.4
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "teal-tangerine-sim",
+   "mood": [
+    "precise",
+    "playful",
+    "physics"
+   ],
+   "colors": {
+    "field": "#0e2f33",
+    "ink": "#f3fbfa",
+    "accent": "#ffa62b",
+    "accent2": "#4bd6c4",
+    "shade": "#174a50"
+   },
+   "contrast": {
+    "ink_on_field": 13.6,
+    "accent_on_field": 7.3,
+    "ink_on_shade": 9.4
+   },
+   "accent_ok_for_text": true
+  },
+  {
+   "id": "lavender-forest",
+   "mood": [
+    "gentle",
+    "bookish",
+    "calm"
+   ],
+   "colors": {
+    "field": "#e9e4f5",
+    "ink": "#1f2a24",
+    "accent": "#3f6f4f",
+    "accent2": "#7a5cc7",
+    "shade": "#cfc6e6"
+   },
+   "contrast": {
+    "ink_on_field": 11.9,
+    "accent_on_field": 4.7,
+    "ink_on_shade": 9.1
+   },
+   "accent_ok_for_text": true
+  }
+ ],
+ "banned": {
+  "fonts": [
+   "Anton",
+   "Playfair Display",
+   "Inter"
+  ],
+  "colors": [
+   "#ff2a1f"
+  ],
+  "worlds": [
+   "dark spotlight arena",
+   "flat pictogram stage"
+  ],
+  "rule": "No saturated pure red (hue 350-12\u00b0, S>0.65, V>0.75) as an accent; no red+white two-colour scheme; no paper/sheet backgrounds; no colour grades on plates."
+ }
+}

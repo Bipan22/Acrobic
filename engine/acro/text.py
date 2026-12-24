@@ -13,11 +13,34 @@ FONTS = {
     'archivo': 'ArchivoBlack-Regular.ttf', 'oswald': 'Oswald[wght].ttf',
 }
 _cache = {}
+LIB_DIR = os.path.join(FONT_DIR, '..', 'fontlib')
+_lib = None
+
+
+def font_path(name):
+    """A font by short name, by file name in assets/fonts, or from the font library (assets/fontlib):
+    'lib:<family id>' (first file) or any library file name such as 'MartianMono[wdth,wght].ttf'."""
+    global _lib
+    p = os.path.join(FONT_DIR, FONTS.get(name, name))
+    if os.path.exists(p): return p
+    if _lib is None:
+        import json
+        _lib = {}
+        try:
+            for fam in json.load(open(os.path.join(LIB_DIR, 'fonts.json')))['families']:
+                files = [os.path.join(LIB_DIR, f) for f in fam['files']]
+                _lib['lib:' + fam['id']] = next((f for f in files if 'Italic' not in f), files[0])
+                for f in files: _lib[os.path.basename(f)] = f
+        except FileNotFoundError:
+            pass
+    if name in _lib: return _lib[name]
+    raise FileNotFoundError(f'font {name!r} not in assets/fonts or the font library')
+
 
 def font(name, size, weight=None):
     key = (name, size, weight)
     if key not in _cache:
-        f = ImageFont.truetype(os.path.join(FONT_DIR, FONTS.get(name, name)), size)
+        f = ImageFont.truetype(font_path(name), size)
         if weight is not None:
             try:
                 axes = f.get_variation_axes()

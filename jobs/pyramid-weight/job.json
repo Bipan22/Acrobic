@@ -1,6 +1,5 @@
 {
  "title": "1 person in this pyramid carries 188 kg",
- "style": "arena-spot",
  "features": {
   "motion_blur": true,
   "sfx": true,
@@ -12,5 +11,45 @@
   "voice": "am_michael",
   "speed": 1.1,
   "lang": "en-us"
+ },
+ "look": {
+  "fonts": [
+   "alfaslabone",
+   "martianmono",
+   "leaguegothic",
+   "permanentmarker",
+   "prata",
+   "bodonimoda",
+   "jetbrainsmono",
+   "antonio",
+   "hankengrotesk",
+   "spacegrotesk",
+   "caveat",
+   "instrumentserif"
+  ],
+  "palette": "natural-plates-per-world",
+  "worlds": [
+   "living-photograph",
+   "xray-cutaway",
+   "police-lineup",
+   "macro-tabletop",
+   "telestrator",
+   "galton-board",
+   "dial-macro",
+   "thermal-camera",
+   "gym-barbells",
+   "transit-map",
+   "real-footage",
+   "colour-isolation"
+  ],
+  "transitions": [
+   "crash-pullback",
+   "scan-wipe",
+   "drop-in",
+   "whip",
+   "light-bloom-match-cut",
+   "freeze-draw-on",
+   "hand-wipe"
+  ]
  }
 }

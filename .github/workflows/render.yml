@@ -190,5 +190,5 @@ jobs:
         run: |
           [ -f audio/sfx_history.json ] && cp audio/sfx_history.json engine/sfx_history.json
           git config user.name acrobic-bot; git config user.email acrobic-bot@users.noreply.github.com
-          git add engine/calib.json engine/sfx_history.json 2>/dev/null
-          git commit -m "calib + sound history [skip ci]" && (git pull --rebase && git push) || echo "nothing to commit"
+          git add engine/calib.json engine/sfx_history.json assets/fontlib/design/variety_log.json 2>/dev/null
+          git commit -m "calib + sound history + variety log [skip ci]" && (git pull --rebase && git push) || echo "nothing to commit"
