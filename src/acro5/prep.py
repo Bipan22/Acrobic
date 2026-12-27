@@ -108,7 +108,12 @@ def _compose_rig(asset: dict, root: str) -> dict:
     parts, placed = {}, {}
     for p in asset['parts']:
         src = asset['src_assets'][p['id']]
-        img = _trim(load_asset(src, root)['full'])
+        img = _trim(load_asset(src, root)['full']).copy()
+        ex, sat = p.get('exposure', 0.0) or 0.0, p.get('saturation', 1.0)
+        if ex or (sat is not None and sat != 1.0):          # match separately generated parts to each other
+            rgb = img[..., :3] * (2.0 ** ex)
+            lum = (rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
+            img[..., :3] = np.clip(lum + (rgb - lum) * (1.0 if sat is None else sat), 0, None)
         x0, y0, x1, y1 = p['rect'][0] * cw, p['rect'][1] * ch, p['rect'][2] * cw, p['rect'][3] * ch
         th, tw = img.shape[:2]
         sc = min((x1 - x0) / tw, (y1 - y0) / th)
@@ -168,7 +173,7 @@ def resolve_anchor(A: dict, asset: dict, at: dict) -> list:
 
 def load_asset(asset: dict, root: str) -> dict:
     """-> {'full': premul linear RGBA, 'parts': {id: (rgba, (x0, y0) px offset in full)}, 'size': (w, h)}"""
-    key = (asset['id'], asset.get('sha256') or repr(asset.get('draw')) or repr(asset.get('parts')),
+    key = (asset['id'], asset.get('sha256') or '', repr(asset.get('draw')), repr(asset.get('parts')), repr(asset.get('canvas')),
            key_hash(asset['key']) if asset.get('key') else '', prepared_dir(root) if asset.get('key') else '',
            repr(sorted((k, v.get('sha256')) for k, v in (asset.get('src_assets') or {}).items())))
     if key in _CACHE:

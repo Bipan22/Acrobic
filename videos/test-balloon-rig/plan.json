@@ -99,7 +99,9 @@
      "pivot": [
       0.5,
       0.7342
-     ]
+     ],
+     "exposure": -0.5,
+     "saturation": 0.85
     }
    ]
   }
@@ -318,7 +320,7 @@
        "freq_hz": 0.6,
        "zeta": 0.25,
        "max_deg": 9,
-       "gain": 1.4
+       "gain": 1.7
       }
      ],
      "look": {

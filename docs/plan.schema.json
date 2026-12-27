@@ -1292,6 +1292,20 @@
      ],
      "title": "Align",
      "type": "string"
+    },
+    "exposure": {
+     "default": 0.0,
+     "maximum": 2,
+     "minimum": -2,
+     "title": "Exposure",
+     "type": "number"
+    },
+    "saturation": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0,
+     "title": "Saturation",
+     "type": "number"
     }
    },
    "required": [

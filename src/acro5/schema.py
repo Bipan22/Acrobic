@@ -108,6 +108,8 @@ class Part(Strict):
     pivot: Optional[tuple[float, float]] = None  # fractions of the asset image; where the child hangs/rotates
     src: Optional[str] = None                    # rig only: the cut-out asset whose pixels this part is
     align: Literal['center', 'top', 'bottom'] = 'center'   # rig only: where the trimmed cut-out sits inside rect
+    exposure: float = Field(0.0, ge=-2, le=2)    # rig only: per-part exposure (stops) so separately generated parts match
+    saturation: float = Field(1.0, ge=0, le=2)   # rig only: per-part saturation
 
     @model_validator(mode='after')
     def _r(self):

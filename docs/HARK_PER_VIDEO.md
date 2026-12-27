@@ -1,45 +1,74 @@
-# What Hark supplies for every video (in this order)
+# What Hark does for every video, and what GitHub does (step 2, 27 Dec 2026)
 
-Nothing here is reused between videos except the engine and the rules. Every video's images, worlds,
-motion, transitions and sound choices are designed from its own script and voice-over.
+Nothing is reused between videos except the engine and the rules. Every video's images, worlds, motion,
+transitions and sound choices are designed from its own script and voice-over.
 
-## Before anything is committed (STOP GATE)
+Rule: GitHub does every job it can. Hark only does what GitHub cannot: understand the script and write the plan,
+make the images with `generate_image`, read GitHub's short reports, judge like a viewer, and give the go-ahead.
+
+## Who does what
+
+| Job | Who | Where |
+|---|---|---|
+| Read the script, research, pre-production table, the plan (shots on word anchors, connections, text, sounds) | Hark | `videos/<id>/plan.json` |
+| Make the images (one object per image on a flat plain background, matched light; plates separate) | Hark (`generate_image`) | `videos/<id>/assets/*.png`, committed RAW |
+| Cut-outs: matte (rembg BiRefNet-lite / u2net), colour key, background un-mixing (despill + de-halo), specks | GitHub `assets` job | cached by image sha256 |
+| Depth maps for plate parallax (Depth-Anything-V2-Small, CPU) | GitHub `assets` job | cached by image sha256 |
+| Rig assembly (separate images into one object), cables/ropes drawn every frame from snapped anchors | GitHub engine | every frame |
+| Relight, rim, light wrap, contact shadow of every cut-out into its plate | GitHub engine | every frame |
+| Voice (edge-tts Andrew), word timing check (faster-whisper) | GitHub `compile` | |
+| Rule checks: validator (V01-V19), compile checks (C01-C13 incl. contrast, cropping, empty opening) | GitHub | `validate` / `compile` |
+| Approval stills + still-lint (L01-L10) + contact sheet + cut-out previews | GitHub `compile` (stills mode) | artifact `<label>-stills` |
+| Similarity to other videos (perceptual hash) | GitHub still-lint L10 + QA gate | |
+| Video render, join, loudness, QA gate | GitHub (only after lolly's yes) | `render`, `assemble`, `qa` |
+| Look at the stills like a viewer (human-viewer-critic), fix, show lolly | Hark | |
+
+## Per video, in order (STOP GATE)
 
 1. Load the skills `cinematic-explainer-editing` and `human-viewer-critic`; read the brief.
 2. Read the whole script; for every line write meaning, what the viewer sees, what physically happens
    (pre-production table). Research era, place, objects, physics, with sources.
-3. Write the plan: shots on word anchors, camera intent, objects, light, transitions (each with an on-screen
-   cause), text (narrator's exact words), sounds (each tied to an action).
-4. Write the **physical-connections checklist**: every rope, chain, joint, strap, cloth, hair; how it stays
-   attached when parts move. Anything cut into parts must still look like one real object.
-5. Speed, scale and body proportions checked like a viewer (real speeds, 7-7.5 heads, door as the ruler).
-6. Generate the images with `generate_image`: one object per image on a flat plain background (colour far
-   from the object's colours), the same light line for everything in a shot; plates as separate images.
-7. Commit the plan and images (no approval block yet) and a render request with `mode: stills` (GitHub
-   renders PNG stills only, never a video, and checks every rule except the approval lock). Run the
-   human-viewer-critic subagent on the stills and the plan, fix everything, repeat until SHIP.
-8. Show lolly the still. **No yes = no render.**
+3. Write the plan. List **every physical connection** (rope, chain, cable, strap, joint, cloth, hair) and how it stays
+   attached. An object whose parts move separately is a `rig`: each part its own image (generated WITHOUT the
+   connecting ropes), the ropes as `drawn_per_frame` connections with anchors that `snap` to the real edge. The
+   validator refuses loose pieces, a hanging part with fewer than 2 ropes, and any split without a connection.
+4. Speed, scale and body proportions checked like a viewer (real speeds, 7-7.5 heads, door as the ruler).
+5. Run the human-viewer-critic on the plan; fix.
+6. Generate the images with `generate_image`: one object per image on a flat plain background whose colour is far
+   from the object's colours (`#00FF00` unless the object is green), the same light line for everything in a shot.
+   Commit them RAW. Key: `{"mode": "flat+model"}` (default model birefnet-general-lite). Never key in the sandbox.
+7. Commit the plan, images and `render-requests/<id>-stills.json`:
+   `{"plan": "videos/<id>/plan.json", "mode": "stills", "stills": "0,auto,peak"}` (change any field, e.g. `rev`, to
+   run it again: a request only runs when its file changes).
+8. Read the run's job summary (still-lint PASS/FAIL lines, asset-prep halo numbers). Download the artifact
+   `<label>-stills` (stills, `lint/lint.md`, `lint/contact.png`, `prep/previews/*_check.png`). Run the
+   human-viewer-critic on the stills; fix through GitHub (plan or images), repeat until SHIP.
+9. Show lolly the still. **No yes = no render.**
 
 ## What goes into the repo (branch v5)
 
 ```
 videos/<id>/plan.json                 the plan (acrobic.plan/5)
-videos/<id>/assets/*.png              this video's own images (sha256 in the plan)
+videos/<id>/assets/*.png              this video's own RAW images (sha256 in the plan)
 videos/<id>/approval/still.png        the exact still lolly approved
 videos/<id>/approval/critic.md        the critic's SHIP report
+render-requests/<id>-stills.json      stills request (no video)
+render-requests/<id>.json             video request (only after her yes)
 ```
 In the plan:
-- `assets[*]`: `file`, `sha256` (`python -m acro5.cli file-hash`), `source: hark-generate_image`, `prompt`,
-  `licence`, `light`, `facing`, `body` (true for people/creatures), `key` for flat-background cut-outs,
-  `parts` (+ `parent`, `pivot`) when an object is split.
+- `assets[*]`: `file`, `sha256` (`python -m acro5.cli file-hash`), `source: hark-generate_image`, `prompt`, `licence`,
+  `light`, `facing`, `body` (true for people/creatures), `key` for flat-background cut-outs, `kind: rig` with `canvas`
+  and `parts[*].src` for objects made of several images.
 - `connections`: the checklist (required even when empty: then `none_reason`).
+- elements: optional `look` (relight/wrap/shadow; sensible defaults for every cut-out), `keep_clear` for the hero,
+  `step_fps: 12` for a stepped look; plates: optional `parallax: {"near": 0.35}` (depth map made in GitHub).
 - `approval`: `approved_by: lolly`, time, still path + sha256, `critic: SHIP`, report path, her words,
-  `plan_sha256` = `python -m acro5.cli plan-hash videos/<id>/plan.json` (computed LAST; any later edit
-  needs a new yes).
+  `plan_sha256` = `python -m acro5.cli plan-hash videos/<id>/plan.json` (computed LAST; any later edit needs a new yes).
+- Real-image pipeline TESTs (`kind: test` + `pipeline_test`) are stills only until an approval block is added.
 
-## Then
+## Then (after her yes)
 
-1. Push to `v5`. `v5 CI` validates every plan.
+1. Push to `v5`. `v5 CI` validates every plan and runs the tests (engine + asset prep with real models).
 2. Commit `render-requests/<id>.json` with `{"plan": "videos/<id>/plan.json", "mode": "video"}`.
-3. Read `<id>-qa` (qa_report.json, text_report.md, contact sheet) and look at the contact sheet before
-   showing anything. Report measurements honestly (audio is measured, never "listened to").
+3. Read `<id>-qa` (qa_report.json incl. the similarity gate, text_report.md, contact sheet) and look at the contact
+   sheet before showing anything. Report measurements honestly (audio is measured, never "listened to").

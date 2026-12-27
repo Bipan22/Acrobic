@@ -257,3 +257,17 @@ def test_still_frame_tokens(plan, write_plan):
     assert 0 in fs and len(fs) >= 3
     arr = np.abs(np.array(tl['shots'][0]['elements'][0]['follow']['basket']))
     assert int(np.argmax(arr)) + tl['shots'][0]['live'][0] in fs
+
+
+def test_rig_part_tone_matches_separately_generated_parts(plan, write_plan, deep):
+    tl0 = compile_(plan, write_plan)
+    d = deep(plan)
+    d['assets'][3]['parts'][1]['exposure'] = -1.0
+    d['assets'][3]['parts'][1]['saturation'] = 0.5
+    tl1 = compile_(d, write_plan)
+    b0 = PR.load_asset(tl0['assets']['balloon'], ROOT)['parts']['basket'][0]
+    b1 = PR.load_asset(tl1['assets']['balloon'], ROOT)['parts']['basket'][0]
+    e0 = PR.load_asset(tl0['assets']['balloon'], ROOT)['parts']['envelope'][0]
+    e1 = PR.load_asset(tl1['assets']['balloon'], ROOT)['parts']['envelope'][0]
+    assert b1[..., :3].sum() < 0.6 * b0[..., :3].sum()        # the basket alone is darker
+    assert np.allclose(e0, e1)                                 # the envelope is untouched

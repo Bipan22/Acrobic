@@ -226,6 +226,8 @@ def main(argv=None):
             if os.path.exists(p):
                 rep['cache_hits'] += 1
                 item['cache'] = 'hit'
+                if os.path.exists(p + '.json'):
+                    item.update({k: v for k, v in json.load(open(p + '.json')).items() if k not in ('cache',)})
                 rgba = np.asarray(Image.open(p).convert('RGBA'), np.float32) / 255.0
             else:
                 t0 = time.time()
@@ -237,6 +239,7 @@ def main(argv=None):
                 Image.fromarray((np.clip(rgba, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(p, optimize=False)
                 item.update(info)
                 item['seconds'] = round(time.time() - t0, 2)
+                json.dump(info | {'seconds': item['seconds']}, open(p + '.json', 'w'))   # cached beside the PNG
                 item['cache'] = 'miss'
                 rep['made'] += 1
             item['sha256'] = sha256(p)
