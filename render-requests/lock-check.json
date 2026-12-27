@@ -1,0 +1,7 @@
+{
+ "plan": "tests/fixtures/unapproved-video.json",
+ "mode": "video",
+ "min_runners": 1,
+ "max_runners": 1,
+ "note": "NEGATIVE TEST of the approval lock: a 'video' plan without lolly's approval. The validate job must fail and nothing may render."
+}
