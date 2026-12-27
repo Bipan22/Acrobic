@@ -141,21 +141,39 @@ def assemble(tl_path: str, seg_dir: str, audio: str | None, out: str) -> dict:
     return {'segments': len(segs), 'runners': len(reps), 'runner_wall_s': [r['wall_s'] for r in reps]}
 
 
+def still_frames(tl: dict, frames: str) -> set:
+    """'auto' = the middle of every shot + the moment each text item is fully in; 'peak' = the frame where a hanging
+    part swings furthest; numbers = those frames. Combine with commas: '0,auto,peak'."""
+    fs = set()
+    for tok in [x.strip() for x in frames.split(',') if x.strip()]:
+        if tok == 'auto':
+            for s in tl['shots']:
+                fs.add((s['start'] + s['end']) // 2)
+                for t in s['text']:
+                    full_in = t['at'] + math.ceil(((len(t['words']) - 1) * t['stagger_s'] + t['enter_s']) * tl['fps']) + 2
+                    fs.add(min(full_in, t['until'] - 1 - math.ceil(t['exit_s'] * tl['fps'])))
+        elif tok == 'peak':
+            best = None
+            for s in tl['shots']:
+                for e in s['elements']:
+                    for arr in e['follow'].values():
+                        for k, v in enumerate(arr):
+                            f = s['live'][0] + k
+                            if s['start'] <= f < s['end'] and (best is None or abs(v) > best[0]):
+                                best = (abs(v), f)
+            if best:
+                fs.add(best[1])
+        else:
+            fs.add(int(tok))
+    return {f for f in fs if 0 <= f < tl['frames']}
+
+
 def stills(tl_path: str, root: str, frames: str, out_dir: str) -> list:
     """Approval stills: render chosen frames as PNG (no video). 'auto' = the middle of every shot and the moment
     each text item is fully in."""
     _init(tl_path, root)
     os.makedirs(out_dir, exist_ok=True)
-    if frames == 'auto':
-        fs = set()
-        for s in _TL['shots']:
-            fs.add((s['start'] + s['end']) // 2)
-            for t in s['text']:
-                full_in = t['at'] + math.ceil(((len(t['words']) - 1) * t['stagger_s'] + t['enter_s']) * _TL['fps']) + 2
-                fs.add(min(full_in, t['until'] - 1 - math.ceil(t['exit_s'] * _TL['fps'])))
-        fl = sorted(fs)
-    else:
-        fl = [int(x) for x in frames.split(',') if x.strip()]
+    fl = sorted(still_frames(_TL, frames))
     from PIL import Image
     out = []
     for f in fl:

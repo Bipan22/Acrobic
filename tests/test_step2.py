@@ -248,3 +248,12 @@ def test_lint_end_to_end_writes_a_short_report(plan, write_plan, tmp_path):
     assert rep['fails'] == 0, [r for r in rep['checks'] if r['status'] == 'FAIL']
     assert (tmp_path / 'lint' / 'lint.md').read_text().startswith('## Still-lint')
     assert (tmp_path / 'lint' / 'contact.png').exists()
+
+
+def test_still_frame_tokens(plan, write_plan):
+    from acro5.work import still_frames
+    tl = compile_(plan, write_plan)
+    fs = still_frames(tl, '0,auto,peak')
+    assert 0 in fs and len(fs) >= 3
+    arr = np.abs(np.array(tl['shots'][0]['elements'][0]['follow']['basket']))
+    assert int(np.argmax(arr)) + tl['shots'][0]['live'][0] in fs
