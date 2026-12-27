@@ -94,3 +94,11 @@ def test_fill_holes_despill_and_edge_from_interior():
     assert (slit[..., 3] > 0.95).all()                         # filled
     assert (slit[..., 1] <= slit[..., 0] + 0.02).all()         # and not green
     assert info['edge_dark_after'] < info['edge_dark_before'] - 0.2
+
+
+def test_tighten_makes_a_soft_generated_edge_crisp():
+    n = 200
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    a = np.clip((60 - np.hypot(xx - n / 2, yy - n / 2)) / 6.0 + 0.5, 0, 1)    # a 6 px soft edge
+    assert PA.edge_ramp(PA.tighten(a, 2.5)) < 0.6 * PA.edge_ramp(a)
+    assert abs(float((PA.tighten(a, 2.5) >= 0.5).sum()) - float((a >= 0.5).sum())) < 0.02 * float((a >= 0.5).sum())   # same size

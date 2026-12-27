@@ -40,10 +40,11 @@
     "mode": "flat+model",
     "model": "birefnet-general-lite",
     "bg": "auto",
-    "choke_px": 1,
-    "feather_px": 1.0,
+    "choke_px": 2,
+    "feather_px": 0.7,
     "edge_px": 3,
-    "fill_holes": 4
+    "fill_holes": 4,
+    "tighten": 2.5
    }
   },
   {
@@ -62,7 +63,8 @@
     "bg": "auto",
     "choke_px": 1,
     "feather_px": 1.0,
-    "edge_px": 2
+    "edge_px": 2,
+    "tighten": 2.5
    }
   },
   {
@@ -104,8 +106,8 @@
        "cool": 0.5,
        "dark_color": "auto"
       },
-      "wrap": 0.25,
-      "wrap_px": 6,
+      "wrap": 0.15,
+      "wrap_px": 4,
       "edge_glow": 0.35,
       "edge_glow_px": 1.5,
       "soften_px": null,
@@ -135,7 +137,7 @@
        "dir_deg": -165,
        "color": "#FFF1D6",
        "strength": 0.0,
-       "rim": 0.55,
+       "rim": 0.35,
        "rim_px": 1.5
       },
       "shade": {
@@ -395,8 +397,8 @@
        "cool": 0.5,
        "dark_color": "auto"
       },
-      "wrap": 0.25,
-      "wrap_px": 6,
+      "wrap": 0.15,
+      "wrap_px": 4,
       "edge_glow": 0.35,
       "edge_glow_px": 1.5,
       "soften_px": null,

@@ -99,6 +99,22 @@ def edge_halo(rgb: np.ndarray, a: np.ndarray, bgc: np.ndarray) -> float:
     return float(np.clip(1 - d / 0.35, 0, 1).mean())
 
 
+def tighten(a: np.ndarray, gain: float) -> np.ndarray:
+    """Smooth the matte contour (1 px Gaussian: no stair-steps) and make its ramp `gain` times steeper around 0.5, so
+    a soft generated edge (often 5-8 px wide) cannot blur into the plate as a halo. Real see-through detail far from
+    0.5 (hair, smoke) is pushed toward 0 or 1, so leave tighten at 1 for those objects."""
+    ab = cv2.GaussianBlur(a, (0, 0), 1.0)
+    return np.clip((ab - 0.5) * gain + 0.5, 0, 1).astype(np.float32)
+
+
+def edge_ramp(a: np.ndarray) -> float:
+    """Mean width (px) of the matte's soft edge: pixels with 0.05 < alpha < 0.95 per pixel of contour length."""
+    soft = ((a > 0.05) & (a < 0.95)).sum()
+    solid = (a >= 0.5).astype(np.uint8)
+    contour = (solid - cv2.erode(solid, np.ones((3, 3), np.uint8))).sum()
+    return float(soft) / max(float(contour), 1.0)
+
+
 def key_spill(F: np.ndarray, bgc: np.ndarray) -> np.ndarray:
     """How much of the key colour's dominant channel a pixel carries beyond the other two (green screen: G - max(R, B)).
     Zero for a background that is not a saturated chroma colour (then nothing is despilled)."""
@@ -252,6 +268,10 @@ def matte(rgb8: np.ndarray, key: dict) -> tuple[np.ndarray, dict]:
         a, F, info['holes_filled_px'] = fill_holes(np.where(spill > 0.25, 0.0, a).astype(np.float32), F, int(key['fill_holes']))
         spill = key_spill(F, bgc)
     F, info['despilled_px'] = despill(F, a, bgc, spill)
+    info['edge_ramp_before_px'] = round(edge_ramp(a), 2)
+    tg = float(key.get('tighten', 2.5))
+    if tg > 1.0:
+        a = tighten(a, tg)
     cp = int(key.get('choke_px', 1))
     if cp:
         a = cv2.erode(a, np.ones((2 * cp + 1, 2 * cp + 1), np.uint8))
@@ -259,6 +279,7 @@ def matte(rgb8: np.ndarray, key: dict) -> tuple[np.ndarray, dict]:
     if fp > 0:
         a = cv2.GaussianBlur(a, (0, 0), fp)
     a = np.clip(a, 0, 1)
+    info['edge_ramp_after_px'] = round(edge_ramp(a), 2)
     info['edge_dark_before'] = round(edge_darkness(F, a), 4)
     ep = int(key.get('edge_px', 2))
     if ep > 0:
@@ -376,7 +397,7 @@ def main(argv=None):
         with open(gh, 'a') as f:
             f.write(f"### Asset prep: {rep['made']} made, {rep['cache_hits']} from cache, {rep['total_s']} s\n\n| asset | kind | cache | s | halo before -> after |\n|---|---|---|---|---|\n")
             for it in rep['items']:
-                f.write(f"| {it['asset']} | {it['kind']} | {it.get('cache')} | {it.get('seconds', '')} | {it.get('halo_before', '')} -> {it.get('halo_after', '')} (dark edge {it.get('edge_dark_before', '')} -> {it.get('edge_dark_after', '')}) |\n")
+                f.write(f"| {it['asset']} | {it['kind']} | {it.get('cache')} | {it.get('seconds', '')} | {it.get('halo_before', '')} -> {it.get('halo_after', '')} (dark edge {it.get('edge_dark_before', '')} -> {it.get('edge_dark_after', '')}, soft edge {it.get('edge_ramp_before_px', '')} -> {it.get('edge_ramp_after_px', '')} px) |\n")
     print(f"assets: {rep['made']} made, {rep['cache_hits']} cached, {rep['total_s']} s")
 
 

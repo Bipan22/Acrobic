@@ -1094,6 +1094,13 @@
      "title": "Edge Px",
      "type": "integer"
     },
+    "tighten": {
+     "default": 2.5,
+     "maximum": 6,
+     "minimum": 1,
+     "title": "Tighten",
+     "type": "number"
+    },
     "fill_holes": {
      "default": 0,
      "maximum": 12,

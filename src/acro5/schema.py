@@ -103,6 +103,9 @@ class KeySpec(Strict):
     # own interior, so a dark or coloured fringe baked into the generated image (or left by the key) can never
     # show as a rim; the engine then lights the edge with the plate (wrap + edge glow), never darker.
     edge_px: int = Field(2, ge=0, le=8)
+    # matte edge tightening: the alpha ramp is smoothed (1 px, no stair-steps) and made this many times steeper, so
+    # a soft generated edge cannot blur into the plate as a halo (1 = off)
+    tighten: float = Field(2.5, ge=1, le=6)
     # objects with no real see-through gaps: enclosed holes and slits narrower than fill_holes px (source pixels) are
     # filled and inpainted from the object around them (0 = off; never for objects with real gaps: rigging, fences)
     fill_holes: int = Field(0, ge=0, le=12)

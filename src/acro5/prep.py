@@ -67,9 +67,10 @@ def key_hash(key: dict) -> str:
     """Short hash of the key settings: part of a prepared file's name (a changed setting = a new file)."""
     k = {'mode': str(key.get('mode') or 'flat+model'), 'model': str(key.get('model') or 'birefnet-general-lite'),
          'bg': str(key.get('bg') or 'auto').upper(), 'choke_px': int(key.get('choke_px', 1)), 'feather_px': float(key.get('feather_px', 1.0))}
-    if int(key.get('edge_px', 2)) != 0 or key.get('fill_holes'):        # step 2b edge clean-up settings
+    if int(key.get('edge_px', 2)) != 0 or key.get('fill_holes') or float(key.get('tighten', 2.5)) != 1.0:   # step 2b edge clean-up
         k['edge_px'] = int(key.get('edge_px', 2))
         k['fill_holes'] = int(key.get('fill_holes', 0) or 0)
+        k['tighten'] = float(key.get('tighten', 2.5))
     return hashlib.sha256(json.dumps(k, sort_keys=True).encode()).hexdigest()[:12]
 
 
