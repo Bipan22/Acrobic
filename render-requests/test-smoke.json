@@ -1,2 +1,8 @@
-{"plan": "videos/test-smoke/plan.json", "mode": "video", "min_runners": 4, "max_runners": 8, "target_s": 60,
- "note": "TEST smoke run 1: prove validate -> compile -> 4-runner matrix render -> assemble -> QA (shapes/test cards only)"}
+{
+ "plan": "videos/test-smoke/plan.json",
+ "mode": "video",
+ "min_runners": 4,
+ "max_runners": 8,
+ "target_s": 60,
+ "note": "TEST smoke run 2: prove validate -> compile -> 4-runner matrix render -> assemble -> QA (shapes/test cards only)"
+}

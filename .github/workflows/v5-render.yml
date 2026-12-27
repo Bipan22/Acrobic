@@ -50,6 +50,10 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           COMMITS: ${{ toJSON(github.event.commits) }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           IN_PLAN: ${{ inputs.plan }}
           IN_MODE: ${{ inputs.mode }}
           IN_MIN: ${{ inputs.min_runners }}
@@ -63,6 +67,13 @@ jobs:
               files = []
               for c in json.loads(os.environ.get('COMMITS') or '[]') or []:
                   files += [f for f in c.get('added', []) + c.get('modified', []) if f.startswith('render-requests/') and f.endswith('.json')]
+              if not files:   # pushes made through the Git Data API carry no file lists: ask the compare API
+                  import urllib.request
+                  rq = urllib.request.Request(f"https://api.github.com/repos/{os.environ['GH_REPO']}/compare/{os.environ['BEFORE']}...{os.environ['AFTER']}",
+                                              headers={'Authorization': f"Bearer {os.environ['GH_TOKEN']}", 'Accept': 'application/vnd.github+json'})
+                  cmp = json.load(urllib.request.urlopen(rq, timeout=30))
+                  files = [f['filename'] for f in cmp.get('files', []) if f['status'] in ('added', 'modified', 'renamed')
+                           and f['filename'].startswith('render-requests/') and f['filename'].endswith('.json')]
               files = sorted(set(f for f in files if os.path.exists(f)))
               if len(files) != 1:
                   print(f'::error title=request::expected exactly one changed render request, got {files}', file=sys.stderr); sys.exit(1)
