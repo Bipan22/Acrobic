@@ -99,6 +99,99 @@ def edge_halo(rgb: np.ndarray, a: np.ndarray, bgc: np.ndarray) -> float:
     return float(np.clip(1 - d / 0.35, 0, 1).mean())
 
 
+def key_spill(F: np.ndarray, bgc: np.ndarray) -> np.ndarray:
+    """How much of the key colour's dominant channel a pixel carries beyond the other two (green screen: G - max(R, B)).
+    Zero for a background that is not a saturated chroma colour (then nothing is despilled)."""
+    hi = int(np.argmax(bgc))
+    others = [i for i in range(3) if i != hi]
+    if bgc[hi] - max(bgc[others[0]], bgc[others[1]]) < 0.4:
+        return np.zeros(F.shape[:2], np.float32)
+    return np.clip(F[..., hi] - np.maximum(F[..., others[0]], F[..., others[1]]), 0, 1).astype(np.float32)
+
+
+def despill(F: np.ndarray, a: np.ndarray, bgc: np.ndarray, spill: np.ndarray):
+    """Classic chroma despill on every object pixel: the key's dominant channel is limited to the larger of the
+    other two (green screen: G <= max(R, B)), so key light bounced into shadows or seen through slits turns neutral
+    dark instead of green. Safe because the key colour is chosen far from the object's own colours."""
+    m = (spill > 0.0) & (a > 0.0)
+    if not m.any():
+        return F, 0
+    hi = int(np.argmax(bgc))
+    F = F.copy()
+    F[..., hi] = np.where(m, F[..., hi] - spill, F[..., hi])
+    return F, int(m.sum())
+
+
+def fill_holes(a: np.ndarray, F: np.ndarray, close_px: int, max_frac: float = 0.02):
+    """Fill small see-through holes: ENCLOSED holes (alpha < 0.5 regions that do not reach the image border and are
+    smaller than max_frac of the object) and slits narrower than close_px (a morphological closing of the solid
+    matte): alpha -> 1, colour inpainted from the object around them. For objects that have no real gaps (a
+    balloon mouth showing the key colour through a slit, a hole a model punched), never for rigging or fences."""
+    solid = (a >= 0.5).astype(np.uint8)
+    r = max(1, int(close_px))
+    closed = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
+    holes = (closed == 0).astype(np.uint8)
+    n, lbl, st, _ = cv2.connectedComponentsWithStats(holes, 4)
+    h, w = a.shape
+    obj = float((a >= 0.5).sum()) or 1.0
+    fill = np.zeros_like(holes)
+    for k in range(1, n):
+        x, y, ww, hh, area = st[k]
+        if x == 0 or y == 0 or x + ww >= w or y + hh >= h or area > max_frac * obj:
+            continue
+        fill[lbl == k] = 1
+    fill |= ((closed > 0) & (solid == 0)).astype(np.uint8)
+    if not fill.any():
+        return a, F, 0
+    fill_d = cv2.dilate(fill, np.ones((3, 3), np.uint8))          # include the soft rim of each hole
+    near = cv2.dilate(fill, np.ones((9, 9), np.uint8)).astype(bool)
+    src = (fill_d.astype(bool) | (near & (a < 0.6))).astype(np.uint8)   # never inpaint FROM key-coloured edge pixels
+    rgb8 = (np.clip(F, 0, 1) * 255 + 0.5).astype(np.uint8)
+    inp = cv2.inpaint(rgb8, src, 5, cv2.INPAINT_TELEA).astype(np.float32) / 255.0
+    m = fill_d.astype(bool) | (near & (a < 0.6) & closed.astype(bool))
+    F = F.copy()
+    F[m] = inp[m]
+    a = a.copy()
+    a[m] = 1.0
+    return a, F, int(fill.sum())
+
+
+def edge_from_interior(F: np.ndarray, a: np.ndarray, edge_px: int) -> np.ndarray:
+    """The outer edge_px of the object take the colour of the object just inside them (normalised blur of the
+    solid interior), blended by distance: a dark/coloured fringe left in the source image or by the key can no
+    longer show as a rim. Texture deeper than edge_px is untouched."""
+    solid = (a >= 0.5).astype(np.uint8)
+    dist = cv2.distanceTransform(solid, cv2.DIST_L2, 5)
+    core = (dist > edge_px + 0.5).astype(np.float32)
+    Fi = np.zeros_like(F)
+    got = np.zeros(a.shape, bool)
+    for sig in (edge_px + 1.0, 3.0 * edge_px + 2.0, 12.0):
+        num = cv2.GaussianBlur(F * core[..., None], (0, 0), sig)
+        den = cv2.GaussianBlur(core, (0, 0), sig)
+        ok = (den > 0.02) & ~got
+        Fi[ok] = num[ok] / den[ok][:, None]
+        got |= ok
+    wgt = np.clip(1.0 - (dist - 0.5) / (edge_px + 0.5), 0, 1)
+    wgt[a < 0.5] = 1.0                       # the feathered outside of the edge: interior colour only
+    wgt = (wgt * got * (a > 0.0))[..., None]
+    return (F * (1 - wgt) + Fi * wgt).astype(np.float32)
+
+
+def edge_darkness(F: np.ndarray, a: np.ndarray) -> float:
+    """How much darker the outer 2 px ring of the object is than the band 4-8 px inside it (0 = not darker,
+    0.3 = the edge is 30 % darker: a dark rim a viewer sees as a bad cut-out). Measured on the prepared file."""
+    solid = (a >= 0.5).astype(np.uint8)
+    if not solid.any():
+        return 0.0
+    dist = cv2.distanceTransform(solid, cv2.DIST_L2, 5)
+    lum = F @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    ring = (dist > 0) & (dist <= 2.0)
+    inner = (dist >= 4.0) & (dist <= 8.0)
+    if not ring.any() or not inner.any():
+        return 0.0
+    return float(max(0.0, 1.0 - lum[ring].mean() / max(lum[inner].mean(), 1e-4)))
+
+
 def matte(rgb8: np.ndarray, key: dict) -> tuple[np.ndarray, dict]:
     mode = key.get('mode') or 'flat+model'
     bgc = bg_colour(rgb8, key.get('bg') or 'auto')
@@ -154,6 +247,11 @@ def matte(rgb8: np.ndarray, key: dict) -> tuple[np.ndarray, dict]:
     part = (a > 0.02) & (a < 0.995)
     F[part] = np.clip((rgb[part] - (1 - a[part])[:, None] * bgc) / a[part][:, None], 0, 1)
     F[usable & (a <= 0.02)] = Fi[usable & (a <= 0.02)]
+    spill = key_spill(F, bgc)
+    if int(key.get('fill_holes', 0) or 0) > 0:
+        a, F, info['holes_filled_px'] = fill_holes(np.where(spill > 0.25, 0.0, a).astype(np.float32), F, int(key['fill_holes']))
+        spill = key_spill(F, bgc)
+    F, info['despilled_px'] = despill(F, a, bgc, spill)
     cp = int(key.get('choke_px', 1))
     if cp:
         a = cv2.erode(a, np.ones((2 * cp + 1, 2 * cp + 1), np.uint8))
@@ -161,6 +259,11 @@ def matte(rgb8: np.ndarray, key: dict) -> tuple[np.ndarray, dict]:
     if fp > 0:
         a = cv2.GaussianBlur(a, (0, 0), fp)
     a = np.clip(a, 0, 1)
+    info['edge_dark_before'] = round(edge_darkness(F, a), 4)
+    ep = int(key.get('edge_px', 2))
+    if ep > 0:
+        F = edge_from_interior(F, a, ep)
+    info['edge_dark_after'] = round(edge_darkness(F, a), 4)
     info['halo_after'] = round(edge_halo(F, a, bgc), 4)
     info['coverage'] = round(float((a > 0.5).mean()), 4)
     return np.dstack([F, a]), info
@@ -273,7 +376,7 @@ def main(argv=None):
         with open(gh, 'a') as f:
             f.write(f"### Asset prep: {rep['made']} made, {rep['cache_hits']} from cache, {rep['total_s']} s\n\n| asset | kind | cache | s | halo before -> after |\n|---|---|---|---|---|\n")
             for it in rep['items']:
-                f.write(f"| {it['asset']} | {it['kind']} | {it.get('cache')} | {it.get('seconds', '')} | {it.get('halo_before', '')} -> {it.get('halo_after', '')} |\n")
+                f.write(f"| {it['asset']} | {it['kind']} | {it.get('cache')} | {it.get('seconds', '')} | {it.get('halo_before', '')} -> {it.get('halo_after', '')} (dark edge {it.get('edge_dark_before', '')} -> {it.get('edge_dark_after', '')}) |\n")
     print(f"assets: {rep['made']} made, {rep['cache_hits']} cached, {rep['total_s']} s")
 
 

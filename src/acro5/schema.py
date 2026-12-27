@@ -99,6 +99,13 @@ class KeySpec(Strict):
     bg: str = 'auto'                 # '#RRGGBB' or 'auto' (border median)
     choke_px: int = Field(1, ge=0, le=4)
     feather_px: float = Field(1.0, ge=0, le=3)
+    # edge clean-up (step 2b, every cut-out): the outer edge_px of the matte take their colour from the object's
+    # own interior, so a dark or coloured fringe baked into the generated image (or left by the key) can never
+    # show as a rim; the engine then lights the edge with the plate (wrap + edge glow), never darker.
+    edge_px: int = Field(2, ge=0, le=8)
+    # objects with no real see-through gaps: enclosed holes and slits narrower than fill_holes px (source pixels) are
+    # filled and inpainted from the object around them (0 = off; never for objects with real gaps: rigging, fences)
+    fill_holes: int = Field(0, ge=0, le=12)
 
 
 class Part(Strict):
@@ -110,6 +117,7 @@ class Part(Strict):
     align: Literal['center', 'top', 'bottom'] = 'center'   # rig only: where the trimmed cut-out sits inside rect
     exposure: float = Field(0.0, ge=-2, le=2)    # rig only: per-part exposure (stops) so separately generated parts match
     saturation: float = Field(1.0, ge=0, le=2)   # rig only: per-part saturation
+    look: Optional['Look'] = None                # rig only: this part's own lighting (overrides the element's look)
 
     @model_validator(mode='after')
     def _r(self):
@@ -181,14 +189,21 @@ class Asset(Strict):
 class Attach(Strict):
     part: str
     at: tuple[float, float]          # fractions of the asset image; on a rig: fractions of that PART's own placed box
-    snap: Optional[Literal['top', 'bottom', 'left', 'right']] = None   # slide to the real silhouette edge on that side
+    # slide to the real silhouette edge on that side; 'nearest' = step onto the nearest solid pixel (corners)
+    snap: Optional[Literal['top', 'bottom', 'left', 'right', 'nearest']] = None
 
 
 class RopeStyle(Strict):
     width_px: float = Field(3.0, gt=0.5, le=20)
     color: str = '#3A2E24'           # a real object's colour (ropes are physical, not graphics)
     slack: float = Field(0.04, ge=0.0, le=0.3)   # extra length vs rest distance, as a fraction
+    shade_color: Optional[str] = None  # the half of the rope facing away from the light (round cable look)
     _c = field_validator('color')(classmethod(lambda cls, v: _hex(v)))
+
+    @field_validator('shade_color')
+    @classmethod
+    def _sc(cls, v):
+        return None if v is None else _hex(v)
 
 
 class Connection(Strict):
@@ -336,15 +351,42 @@ class ContactShadow(Strict):
     blur_px: float = Field(14, ge=1, le=80)
 
 
+class Shade(Strict):
+    """Directional shading ramp over the cut-out's own box (step 2b): the side facing the key light gets warmer
+    and brighter, the side away from it and the underside get darker with a cool cast taken from the plate's own
+    shadows ('auto') - so a separately generated, evenly lit object turns into a lit, round thing in the scene."""
+    lit: float = Field(0.06, ge=0, le=0.6)           # max brightening on the lit side (fraction)
+    lit_color: str = 'key'                           # 'key' = the key light's colour, or '#RRGGBB'
+    dark: float = Field(0.15, ge=0, le=0.8)          # max darkening on the far side (fraction)
+    under: float = Field(0.10, ge=0, le=0.8)         # extra darkening toward the bottom (light from above)
+    cool: float = Field(0.5, ge=0, le=1)             # how much of the plate's shadow colour the dark side takes
+    dark_color: str = 'auto'                         # 'auto' = mean of the darkest quarter of the plate behind
+
+    @field_validator('lit_color', 'dark_color')
+    @classmethod
+    def _cc(cls, v):
+        return v if v in ('key', 'auto') else _hex(v)
+
+
 class Look(Strict):
     """Lights a cut-out INTO its plate (engine, every frame): colour/exposure match to the plate behind it, a key
-    light from the plate's light direction with a rim, light wrap (the plate's light bleeding over the edge), and
-    an optional contact shadow on the ground. Defaults apply to every image cut-out."""
+    light from the plate's light direction with a rim, a directional shading ramp, light wrap (the plate's light
+    bleeding over the edge), a sky-coloured edge glow on the shade side, the plate's softness and grain, and an
+    optional contact shadow on the ground. Defaults apply to every image cut-out."""
     match: float = Field(0.3, ge=0, le=1)
     key: Optional[KeyLight] = KeyLight()
+    shade: Optional[Shade] = Shade()
     wrap: float = Field(0.35, ge=0, le=1)
     wrap_px: float = Field(10, ge=1, le=60)
+    edge_glow: float = Field(0.2, ge=0, le=1)        # plate colour added on the edge facing AWAY from the light
+    edge_glow_px: float = Field(1.5, ge=0.5, le=6)
+    soften_px: Optional[float] = Field(None, ge=0, le=4)   # None = auto: as soft as the plate (its upscale)
+    grain_match: bool = True                         # add the plate's own noise to the (cleaner) cut-out
     shadow: Optional[ContactShadow] = None
+
+
+Part.model_rebuild()
+Asset.model_rebuild()
 
 
 class Element(Strict):

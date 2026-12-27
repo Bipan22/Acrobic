@@ -63,7 +63,7 @@ def balloon_plan(sp, ep, bp, **over):
                                  'motion': [{'kind': 'move', 'at': 'w:2', 'to': [0.44, 0.33], 'dur_s': 0.6}],
                                  'follow': [{'part': 'basket', 'max_deg': 8}]}],
                    'camera': {'keys': [{'at': '0f', 'zoom': 1.0}]},
-                   'text': [{'role': 'headline', 'text': 'a red BALLOON', 'keyword': 'BALLOON', 'at': 'w:3', 'zone': [0.1, 0.74, 0.9, 0.82]}]}]}
+                   'text': [{'role': 'headline', 'text': 'a red BALLOON', 'keyword': 'BALLOON', 'at': 'w:3', 'zone': [0.1, 0.70, 0.9, 0.78]}]}]}
     d.update(over)
     return d
 
@@ -271,3 +271,78 @@ def test_rig_part_tone_matches_separately_generated_parts(plan, write_plan, deep
     e1 = PR.load_asset(tl1['assets']['balloon'], ROOT)['parts']['envelope'][0]
     assert b1[..., :3].sum() < 0.6 * b0[..., :3].sum()        # the basket alone is darker
     assert np.allclose(e0, e1)                                 # the envelope is untouched
+
+
+# ---------------------------------------------------------------- step 2b (critic-fresh fixes, 28 Dec 2026)
+def test_each_rig_part_gets_its_own_shading_ramp(plan, write_plan, deep):
+    """Per-part look: the basket's own box gets a warm lit side, a cooler darker far side and a darker underside."""
+    d = deep(plan)
+    flat = {'match': 0.0, 'key': {'dir_deg': 180, 'strength': 0.0, 'rim': 0.0}, 'shade': None, 'wrap': 0.0,
+            'edge_glow': 0.0, 'soften_px': 0.0, 'grain_match': False}
+    d['shots'][0]['elements'][0]['look'] = flat
+    plain = Renderer(compile_(d, write_plan), ROOT)
+    d2 = deep(d)
+    d2['assets'][3]['parts'][1]['look'] = dict(flat, shade={'lit': 0.3, 'dark': 0.5, 'under': 0.4, 'cool': 1.0, 'dark_color': '#4060A0'})
+    lit = Renderer(compile_(d2, write_plan), ROOT)
+    s = plain.tl['shots'][0]
+    e = s['elements'][0]
+    _, al = plain.element_layer(s, e, 0, ('part', 'basket'))
+    ys, xs = np.nonzero(al > 0.99)
+    a0, a1 = plain.frame(0).astype(float), lit.frame(0).astype(float)
+    xl, xr = np.percentile(xs, 10), np.percentile(xs, 90)
+    L = (al > 0.99) & (np.arange(al.shape[1])[None, :] <= xl)
+    Rr = (al > 0.99) & (np.arange(al.shape[1])[None, :] >= xr)
+    assert a1[L].mean() > a0[L].mean() + 2                    # light comes from the left (dir 180): left brighter
+    assert a1[Rr].mean() < a0[Rr].mean() - 10                 # far side darker
+    ratio0 = a0[Rr][:, 2].mean() / max(a0[Rr][:, 0].mean(), 1)
+    ratio1 = a1[Rr][:, 2].mean() / max(a1[Rr][:, 0].mean(), 1)
+    assert ratio1 > ratio0 + 0.05                             # and cooler (blue / red up)
+    _, ale = plain.element_layer(s, e, 0, ('part', 'envelope'))
+    env = ale > 0.99
+    assert np.abs(a1[env] - a0[env]).mean() < 1.5             # the envelope keeps its own (element) look
+
+
+def test_rope_shade_side_is_darker(plan, write_plan, deep):
+    d = deep(plan)
+    for c in d['connections']['items']:
+        c['style'] = {'width_px': 6.0, 'color': '#909090', 'slack': 0.0}
+    a = Renderer(compile_(d, write_plan), ROOT).frame(0).astype(float)
+    for c in d['connections']['items']:
+        c['style']['shade_color'] = '#303030'
+    b = Renderer(compile_(d, write_plan), ROOT).frame(0).astype(float)
+    diff = (a - b).mean(-1)
+    assert diff.max() > 20 and (diff < -2).sum() == 0          # only darkens, only on the ropes
+
+
+def test_shorts_ui_zone_and_dark_rim_helpers():
+    W, H = 1080, 1920
+    assert LN.shorts_ui_hits([150, 1390, 880, 1480], W, H) == []
+    assert any('bottom' in h for h in LN.shorts_ui_hits([150, 1520, 930, 1590], W, H))
+    assert any('right' in h for h in LN.shorts_ui_hits([150, 1380, 930, 1460], W, H))
+    # a grey disc on a light plate: clean edge passes, a pipeline-made dark 2 px rim fails, a dark rim that is in
+    # the object itself (a trim) is not counted
+    yy, xx = np.mgrid[0:300, 0:300]
+    d = np.hypot(xx - 150, yy - 150)
+    al = np.clip(80 - d + 0.5, 0, 1).astype(np.float32)
+    obj = np.full((300, 300, 3), 0.3, np.float32)
+    plate = np.full((300, 300, 3), 0.6, np.float32)
+    clean = obj * al[..., None] + plate * (1 - al[..., None])
+    assert LN.dark_rim(clean, al, obj * al[..., None])[3] is False
+    rim = clean.copy()
+    rim[(d > 77) & (d <= 80)] = 0.03
+    assert LN.dark_rim(rim, al, obj * al[..., None])[3] is True
+    trim = obj.copy()
+    trim[(d > 77) & (d <= 80)] = 0.03
+    assert LN.dark_rim(rim, al, trim * al[..., None])[3] is False
+
+
+def test_lint_reports_shorts_ui_and_dark_rim(plan, write_plan, tmp_path):
+    tl = compile_(plan, write_plan)
+    tp = tmp_path / 'tl.json'
+    json.dump(tl, open(tp, 'w'))
+    from acro5 import work as WK
+    st = tmp_path / 'st'
+    WK.stills(str(tp), ROOT, '0', str(st))
+    rep = LN.run(str(tp), str(st), str(tmp_path / 'lint'), ROOT)
+    codes = {r['code'] for r in rep['checks']}
+    assert 'L12' in codes

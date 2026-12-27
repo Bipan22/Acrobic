@@ -270,7 +270,8 @@
         "top",
         "bottom",
         "left",
-        "right"
+        "right",
+        "nearest"
        ],
        "type": "string"
       },
@@ -1085,6 +1086,20 @@
      "minimum": 0,
      "title": "Feather Px",
      "type": "number"
+    },
+    "edge_px": {
+     "default": 2,
+     "maximum": 8,
+     "minimum": 0,
+     "title": "Edge Px",
+     "type": "integer"
+    },
+    "fill_holes": {
+     "default": 0,
+     "maximum": 12,
+     "minimum": 0,
+     "title": "Fill Holes",
+     "type": "integer"
     }
    },
    "title": "KeySpec",
@@ -1092,7 +1107,7 @@
   },
   "Look": {
    "additionalProperties": false,
-   "description": "Lights a cut-out INTO its plate (engine, every frame): colour/exposure match to the plate behind it, a key\nlight from the plate's light direction with a rim, light wrap (the plate's light bleeding over the edge), and\nan optional contact shadow on the ground. Defaults apply to every image cut-out.",
+   "description": "Lights a cut-out INTO its plate (engine, every frame): colour/exposure match to the plate behind it, a key\nlight from the plate's light direction with a rim, a directional shading ramp, light wrap (the plate's light\nbleeding over the edge), a sky-coloured edge glow on the shade side, the plate's softness and grain, and an\noptional contact shadow on the ground. Defaults apply to every image cut-out.",
    "properties": {
     "match": {
      "default": 0.3,
@@ -1118,6 +1133,24 @@
       "rim_px": 3.0
      }
     },
+    "shade": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Shade"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": {
+      "lit": 0.06,
+      "lit_color": "key",
+      "dark": 0.15,
+      "under": 0.1,
+      "cool": 0.5,
+      "dark_color": "auto"
+     }
+    },
     "wrap": {
      "default": 0.35,
      "maximum": 1,
@@ -1131,6 +1164,39 @@
      "minimum": 1,
      "title": "Wrap Px",
      "type": "number"
+    },
+    "edge_glow": {
+     "default": 0.2,
+     "maximum": 1,
+     "minimum": 0,
+     "title": "Edge Glow",
+     "type": "number"
+    },
+    "edge_glow_px": {
+     "default": 1.5,
+     "maximum": 6,
+     "minimum": 0.5,
+     "title": "Edge Glow Px",
+     "type": "number"
+    },
+    "soften_px": {
+     "anyOf": [
+      {
+       "maximum": 4,
+       "minimum": 0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Soften Px"
+    },
+    "grain_match": {
+     "default": true,
+     "title": "Grain Match",
+     "type": "boolean"
     },
     "shadow": {
      "anyOf": [
@@ -1306,6 +1372,17 @@
      "minimum": 0,
      "title": "Saturation",
      "type": "number"
+    },
+    "look": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Look"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
     }
    },
    "required": [
@@ -1652,6 +1729,18 @@
      "minimum": 0.0,
      "title": "Slack",
      "type": "number"
+    },
+    "shade_color": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Shade Color"
     }
    },
    "title": "RopeStyle",
@@ -1786,6 +1875,52 @@
     "cat"
    ],
    "title": "Sfx",
+   "type": "object"
+  },
+  "Shade": {
+   "additionalProperties": false,
+   "description": "Directional shading ramp over the cut-out's own box (step 2b): the side facing the key light gets warmer\nand brighter, the side away from it and the underside get darker with a cool cast taken from the plate's own\nshadows ('auto') - so a separately generated, evenly lit object turns into a lit, round thing in the scene.",
+   "properties": {
+    "lit": {
+     "default": 0.06,
+     "maximum": 0.6,
+     "minimum": 0,
+     "title": "Lit",
+     "type": "number"
+    },
+    "lit_color": {
+     "default": "key",
+     "title": "Lit Color",
+     "type": "string"
+    },
+    "dark": {
+     "default": 0.15,
+     "maximum": 0.8,
+     "minimum": 0,
+     "title": "Dark",
+     "type": "number"
+    },
+    "under": {
+     "default": 0.1,
+     "maximum": 0.8,
+     "minimum": 0,
+     "title": "Under",
+     "type": "number"
+    },
+    "cool": {
+     "default": 0.5,
+     "maximum": 1,
+     "minimum": 0,
+     "title": "Cool",
+     "type": "number"
+    },
+    "dark_color": {
+     "default": "auto",
+     "title": "Dark Color",
+     "type": "string"
+    }
+   },
+   "title": "Shade",
    "type": "object"
   },
   "Shake": {

@@ -72,3 +72,25 @@ def test_depth_anything_v2_small_runs_on_cpu():
     d = PA.depth_map(img)
     assert d.shape == (h, w) and 0 <= d.min() and d.max() <= 1
     assert d[260:].mean() > d[:100].mean()                     # the ground at the bottom is nearer than the sky
+
+
+def test_fill_holes_despill_and_edge_from_interior():
+    """Step 2b: a key-coloured slit inside an object is filled (no see-through, no green), key light bounced into
+    the object is despilled, and a dark fringe baked into the source is replaced by the interior colour."""
+    n = 240
+    GREEN = np.array([0.05, 0.92, 0.05], np.float32)
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    d = np.hypot(xx - n / 2, yy - n / 2)
+    a = np.clip(80 - d + 0.5, 0, 1)
+    obj = np.ones((n, n, 3), np.float32) * RED
+    obj[(d > 74) & (d <= 80)] = RED * 0.25                     # dark fringe baked into the 'generated' image
+    img = obj * a[..., None] + GREEN * (1 - a[..., None])
+    img[118:121, 100:140] = GREEN * 0.8                        # a thin key-coloured slit inside the object
+    rgb8 = (img * 255 + 0.5).astype(np.uint8)
+    base, info0 = PA.matte(rgb8, {'mode': 'flat', 'choke_px': 0, 'feather_px': 0, 'edge_px': 0})
+    assert (base[118:121, 100:140, 3] < 0.5).any() or (base[118:121, 100:140, 1] > base[118:121, 100:140, 0]).any()
+    rgba, info = PA.matte(rgb8, {'mode': 'flat', 'choke_px': 1, 'feather_px': 1.0, 'edge_px': 6, 'fill_holes': 4})
+    slit = rgba[118:121, 100:140]
+    assert (slit[..., 3] > 0.95).all()                         # filled
+    assert (slit[..., 1] <= slit[..., 0] + 0.02).all()         # and not green
+    assert info['edge_dark_after'] < info['edge_dark_before'] - 0.2

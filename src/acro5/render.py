@@ -253,8 +253,9 @@ class Renderer:
         out = cv2.warpAffine(src, Mw[:2], (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         _over(canvas, out[..., :3], out[..., 3], x0, y0, alpha)
 
-    def element_layer(self, s, e, k):
-        """The element alone (parts + ropes), premultiplied linear RGB + alpha, full frame, before its look."""
+    def element_layer(self, s, e, k, only=None):
+        """The element alone (parts + ropes), premultiplied linear RGB + alpha, full frame, before its look.
+        only=('part', id) or ('ropes', None) draws just that piece of a rig (each part is lit on its own)."""
         a = self.tl['assets'][e['asset']]
         A = load_asset(a, self.root)
         tr = e['track']
@@ -271,11 +272,11 @@ class Renderer:
         offs = [0.0] if samples == 1 else np.linspace(-0.25, 0.25, samples)
         for o in offs:
             if samples == 1:
-                self._draw_element_once(acc_rgb, acc_a, s, e, k, 0.0, a, A)
+                self._draw_element_once(acc_rgb, acc_a, s, e, k, 0.0, a, A, only)
                 break
             rgb = np.zeros_like(acc_rgb)
             al = np.zeros_like(acc_a)
-            self._draw_element_once(rgb, al, s, e, k, float(o), a, A)
+            self._draw_element_once(rgb, al, s, e, k, float(o), a, A, only)
             acc_rgb += rgb
             acc_a += al
         if samples > 1:
@@ -283,28 +284,91 @@ class Renderer:
             acc_a /= samples
         return acc_rgb, acc_a
 
+    def _plate_up(self, s, k) -> float:
+        """How much the shot's plate is enlarged on screen (texture px -> screen px); 1 = native sharpness."""
+        up = 0.0
+        for L in s['layers']:
+            if L['kind'] == 'plate':
+                pw, ph = self.tl['assets'][L['asset']]['size']
+                dep = L.get('depth', 1.0)
+                up = max(up, max(self.W / pw, self.H / ph) * L['overscan'] * (s['camera']['zoom'][k] ** (dep if isinstance(dep, (int, float)) else 1.0)))
+        return up or 1.0
+
     def _draw_element(self, canvas, s, e, k):
+        a = self.tl['assets'][e['asset']]
+        parts = a.get('parts') or []
+        f = s['live'][0] + k
+        if a['kind'] == 'rig' and parts and e.get('look'):
+            # every part of a rig is lit into the plate ON ITS OWN (its own shading ramp, rim, softness, grain), then
+            # the ropes, then the hanging parts: a separately generated part can never look pasted on
+            A = load_asset(a, self.root)
+            sc_el = self._part_matrices(s, e, self.step_k(k, e.get('step_fps')))[2]
+            roots = [p for p in parts if not p.get('parent')]
+            kids = [p for p in parts if p.get('parent')]
+            for g in [('part', p) for p in roots] + [('ropes', None)] + [('part', p) for p in kids]:
+                rgb, al = self.element_layer(s, e, k, (g[0], g[1]['id'] if g[1] else None))
+                ys, xs = np.nonzero(al > 0.002)
+                if not len(xs):
+                    continue
+                if g[0] == 'part':
+                    L = g[1].get('look') or e['look']
+                    src_up = abs(sc_el) * (A.get('part_scale') or {}).get(g[1]['id'], 1.0)
+                    self._apply_look(canvas, rgb, al, L, (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1),
+                                     s, k, (self.tl['seed'], f, e['id'], g[1]['id']), src_up)
+                canvas *= (1.0 - al)[..., None]
+                canvas += rgb
+            return
         rgb, al = self.element_layer(s, e, k)
         ys, xs = np.nonzero(al > 0.002)
         if not len(xs):
             return
         if e.get('look'):
-            self._apply_look(canvas, rgb, al, e['look'], (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+            sc_el = self._part_matrices(s, e, self.step_k(k, e.get('step_fps')))[2]
+            self._apply_look(canvas, rgb, al, e['look'], (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1),
+                             s, k, (self.tl['seed'], f, e['id'], ''), abs(sc_el))
         canvas *= (1.0 - al)[..., None]
         canvas += rgb
 
-    def _apply_look(self, canvas, rgb, al, L, bb):
-        """Light the cut-out into its plate (in place on rgb): colour/exposure match to the plate behind it, key
-        light + rim from the plate's light direction, light wrap at the edges; contact shadow onto the canvas."""
+    @staticmethod
+    def _noise_sigma(lum: np.ndarray, mask: np.ndarray, blk: int = 12):
+        """Noise level (std of the fine high-pass, sRGB units) of the FLATTEST blocks in mask: the 20th percentile of
+        per-block std, so texture (rocks, wicker) does not count as grain. None when there are too few blocks."""
+        hp = lum - cv2.GaussianBlur(lum, (0, 0), 1.0)
+        h, w = lum.shape
+        hb, wb = h // blk, w // blk
+        if hb < 1 or wb < 1:
+            return None
+        hp = hp[:hb * blk, :wb * blk].reshape(hb, blk, wb, blk)
+        m = mask[:hb * blk, :wb * blk].reshape(hb, blk, wb, blk).all(axis=(1, 3))
+        if m.sum() < 6:
+            return None
+        sd = hp.std(axis=(1, 3))[m]
+        return float(np.percentile(sd, 20))
+
+    def _apply_look(self, canvas, rgb, al, L, bb, s=None, k=0, seed=None, src_up=1.0):
+        """Light the cut-out into its plate (in place on rgb and al): the plate's softness, colour/exposure match to
+        the plate behind it, key light + directional shading ramp (warm lit side, cool darker far side and underside)
+        + rim from the plate's light direction, a sky-coloured edge glow on the shade side (never a dark rim), light
+        wrap at the edges, the plate's own grain; contact shadow onto the canvas."""
         W, H = self.W, self.H
-        pad = int(L['wrap_px'] * 3 + 8)
+        pad = int(max(L['wrap_px'] * 3, 30) + 8)
         x0, y0, x1, y1 = max(bb[0] - pad, 0), max(bb[1] - pad, 0), min(bb[2] + pad, W), min(bb[3] + pad, H)
         fg = rgb[y0:y1, x0:x1]
         a = al[y0:y1, x0:x1]
         bg = canvas[y0:y1, x0:x1]
         lumw = np.array([0.2126, 0.7152, 0.0722], np.float32)
+        # optics: as soft as the plate. Blur only what the plate's enlargement adds beyond the cut-out's own
+        soft = L.get('soften_px')
+        if soft is None and s is not None:
+            sp, se = max(self._plate_up(s, k) - 1.0, 0.0), max(float(src_up) - 1.0, 0.0)
+            soft = float(np.clip(math.sqrt(max(sp * sp - se * se, 0.0)), 0.0, 1.0))
+        if soft and soft > 0.05:
+            fg = cv2.GaussianBlur(fg, (0, 0), soft)
+            a = cv2.GaussianBlur(a, (0, 0), soft)
+            al[y0:y1, x0:x1] = a
         aw = float(a.sum())
         if aw < 1:
+            rgb[y0:y1, x0:x1] = fg
             return
         un = fg / np.maximum(a, 1e-4)[..., None]
         if L['match'] > 0:
@@ -314,31 +378,81 @@ class Renderer:
             chroma = np.clip((bgm / lb) / (fgm / lf + 1e-5), 0.8, 1.25) ** L['match']
             expo = float(np.clip(lb / lf, 0.5, 2.0) ** (0.35 * L['match']))
             un = un * (chroma * expo).astype(np.float32)
-        k = L.get('key')
-        if k:
-            th = math.radians(k['dir_deg'])
-            lx, ly = math.cos(th), math.sin(th)
-            hh, ww = a.shape
-            yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
-            cx = float((xx * a).sum() / aw)
-            cy = float((yy * a).sum() / aw)
-            half = 0.5 * math.hypot(bb[2] - bb[0], bb[3] - bb[1]) + 1
-            proj = np.clip(((xx - cx) * lx + (yy - cy) * ly) / half, -1, 1)
-            un = un * (1 + k['strength'] * 0.5 * proj)[..., None]
-            if k['rim'] > 0:
-                r = max(1, int(round(k['rim_px'])))
-                band = np.clip(a - cv2.erode(a, np.ones((2 * r + 1, 2 * r + 1), np.uint8)), 0, 1)
-                ab = cv2.GaussianBlur(a, (0, 0), max(2.0, r * 2.0))
-                gx = cv2.Sobel(ab, cv2.CV_32F, 1, 0, ksize=3)
-                gy = cv2.Sobel(ab, cv2.CV_32F, 0, 1, ksize=3)
-                nrm = np.sqrt(gx * gx + gy * gy) + 1e-6
-                facing = np.clip(-(gx * lx + gy * ly) / nrm, 0, 1)        # outward normal . light direction
-                un = un + (k['rim'] * band * facing)[..., None] * C.hex_linear(k['color'])
+        k_ = L.get('key')
+        th = math.radians(k_['dir_deg'] if k_ else -60.0)
+        lx, ly = math.cos(th), math.sin(th)
+        hh, ww = a.shape
+        yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
+        cx = float((xx * a).sum() / aw)
+        cy = float((yy * a).sum() / aw)
+        half = 0.5 * math.hypot(bb[2] - bb[0], bb[3] - bb[1]) + 1
+        proj = np.clip(((xx - cx) * lx + (yy - cy) * ly) / half, -1, 1)      # +1 = the side facing the light
+        if k_:
+            un = un * (1 + k_['strength'] * 0.5 * proj)[..., None]
+        sh = L.get('shade')
+        if sh:
+            def tint(col):
+                c = np.clip(col, 1e-4, None)
+                return np.clip(c / max(float(c @ lumw), 1e-4), 0.5, 1.6).astype(np.float32)
+            lit_c = C.hex_linear(k_['color'] if (sh['lit_color'] == 'key' and k_) else (sh['lit_color'] if sh['lit_color'] != 'key' else '#FFF4E6'))
+            if sh['dark_color'] == 'auto':
+                bm = a < 0.02
+                bl = bg[bm] if bm.sum() > 50 else bg.reshape(-1, 3)
+                ll = bl @ lumw
+                dark_c = bl[ll <= np.percentile(ll, 25)].mean(0)
+            else:
+                dark_c = C.hex_linear(sh['dark_color'])
+            T_lit, T_dark = tint(lit_c), tint(dark_c)
+            sm = lambda v: v * v * (3 - 2 * v)
+            litw = sm(np.clip(proj, 0, 1))
+            shw = sm(np.clip(-proj, 0, 1))
+            yo = np.nonzero(a.max(1) > 0.5)[0]
+            ybot = float(yo.max()) if len(yo) else cy + 1
+            uw = sm(np.clip((yy - cy) / max(ybot - cy, 1.0), 0, 1))
+            dk = np.clip(sh['dark'] * shw + sh['under'] * uw, 0, 0.9)
+            cool = (dk / max(sh['dark'] + sh['under'], 1e-6) * sh['cool'])[..., None]
+            un = un * (1 + sh['lit'] * litw[..., None] * T_lit) * (1 - dk)[..., None] * (1 + (T_dark - 1) * cool)
+        ab = None
+        if k_ and k_['rim'] > 0:
+            r = max(1, int(round(k_['rim_px'])))
+            band = np.clip(a - cv2.erode(a, np.ones((2 * r + 1, 2 * r + 1), np.uint8)), 0, 1)
+            ab = cv2.GaussianBlur(a, (0, 0), max(2.0, r * 2.0))
+            gx = cv2.Sobel(ab, cv2.CV_32F, 1, 0, ksize=3)
+            gy = cv2.Sobel(ab, cv2.CV_32F, 0, 1, ksize=3)
+            nrm = np.sqrt(gx * gx + gy * gy) + 1e-6
+            facing = np.clip(-(gx * lx + gy * ly) / nrm, 0, 1)        # outward normal . light direction
+            un = un + (k_['rim'] * band * facing)[..., None] * C.hex_linear(k_['color'])
+        if L.get('edge_glow', 0) > 0:
+            # the plate's own light (sky) wrapping the edge that faces AWAY from the sun: a faint glow, never dark
+            r = L['edge_glow_px']
+            band = np.clip(a - cv2.erode(a, np.ones((2 * int(math.ceil(r)) + 1,) * 2, np.uint8)), 0, 1)
+            ab2 = cv2.GaussianBlur(a, (0, 0), max(2.0, r * 2.0))
+            gx = cv2.Sobel(ab2, cv2.CV_32F, 1, 0, ksize=3)
+            gy = cv2.Sobel(ab2, cv2.CV_32F, 0, 1, ksize=3)
+            nrm = np.sqrt(gx * gx + gy * gy) + 1e-6
+            away = np.clip((gx * lx + gy * ly) / nrm, 0, 1)
+            outside = np.clip(1 - a, 0, 1)
+            sky = cv2.GaussianBlur(bg * outside[..., None], (0, 0), 2 * r + 2) / np.maximum(cv2.GaussianBlur(outside, (0, 0), 2 * r + 2), 1e-3)[..., None]
+            un = un + (L['edge_glow'] * band * away)[..., None] * sky
         if L['wrap'] > 0:
             bgb = cv2.GaussianBlur(bg, (0, 0), L['wrap_px'])
             inner = np.clip(1.0 - cv2.GaussianBlur(a, (0, 0), L['wrap_px'] / 2), 0, 1) * 2.0
             wm = np.clip(inner, 0, 1) * L['wrap']
             un = un * (1 - wm[..., None]) + bgb * wm[..., None]
+        if L.get('grain_match', True) and seed is not None:
+            # the plate's own noise (measured on its flattest blocks around the object) added to the cleaner cut-out
+            ls = C.linear_to_srgb(np.clip(bg, 0, 1)) @ lumw
+            lf_ = C.linear_to_srgb(np.clip(un, 0, 1)) @ lumw
+            sb = self._noise_sigma(ls, a < 0.01)
+            sf = self._noise_sigma(lf_, cv2.erode((a > 0.99).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
+            if sb is not None and sf is not None and sb > sf:
+                add = min(math.sqrt(sb * sb - sf * sf), 0.03)
+                import zlib
+                rng = np.random.default_rng([int(seed[0]), int(seed[1]), zlib.crc32(f'{seed[2]}/{seed[3]}'.encode())])
+                n = cv2.GaussianBlur(rng.standard_normal(a.shape, dtype=np.float32), (0, 0), max(0.5, (soft or 0) + 0.3))
+                n = n / (float(n.std()) + 1e-6)
+                srgb = C.linear_to_srgb(np.clip(un, 0, None)) + (n * add)[..., None]
+                un = C.srgb_to_linear(np.clip(srgb, 0, None)).astype(np.float32)
         rgb[y0:y1, x0:x1] = np.clip(un, 0, None) * a[..., None]
         sh = L.get('shadow')
         if sh:
@@ -358,11 +472,18 @@ class Renderer:
                     m = cv2.GaussianBlur(m, (0, 0), sh['blur_px']) * sh['opacity']
                     canvas[ey0:ey1, ex0:ex1] *= (1 - m)[..., None]
 
-    def _draw_element_once(self, canvas, alpha, s, e, k, frac, a, A):
+    def _draw_element_once(self, canvas, alpha, s, e, k, frac, a, A, only=None):
         Me, mats, sc = self._part_matrices(s, e, k, frac)
         parts = a.get('parts') or []
         if not parts:
             self._draw_image(canvas, A['full'], Me, (a['id'], 'full'), sc, alpha)
+            return
+        if only is not None:
+            if only[0] == 'ropes':
+                self._draw_ropes(canvas, s, e, mats, alpha)
+            else:
+                img, (px, py) = A['parts'][only[1]]
+                self._draw_image(canvas, img, mats[only[1]] @ G.translate(px, py), (a['id'], only[1]), sc, alpha)
             return
         roots = [p for p in parts if not p.get('parent')]
         kids = [p for p in parts if p.get('parent')]
@@ -436,6 +557,19 @@ class Renderer:
             cov, x0, y0 = m
             col = C.hex_linear(st['color'])
             _over(canvas, cov[..., None] * col, cov, x0, y0, alpha)
+            if st.get('shade_color'):
+                # a round cable: the half facing away from the key light is darker
+                lk = (e.get('look') or {}).get('key') or {}
+                th = math.radians(lk.get('dir_deg', -60.0))
+                lv = np.array([math.cos(th), math.sin(th)])
+                nv = np.array([-u[1], u[0]])
+                if nv @ lv > 0:
+                    nv = -nv                                   # nv now points away from the light
+                w_ = max(1.0, st['width_px'] * max(scale, 0.25))
+                m2 = polyline_mask(pts + nv * w_ * 0.25, w_ * 0.5, self.W, self.H)
+                if m2 is not None:
+                    cov2, xa, ya = m2
+                    _over(canvas, cov2[..., None] * C.hex_linear(st['shade_color']), cov2, xa, ya, alpha)
 
     def _pool_mask(self, L):
         key = (tuple(L['center']), tuple(L['radius']), L['strength'])

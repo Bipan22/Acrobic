@@ -11,6 +11,8 @@ doing the checking itself. Every check is a pixel or geometry MEASUREMENT on the
   L08 empty opening (no subject on screen at frame 0)
   L09 the hero (keep_clear) covered by another element or by text, or cut by the frame edge
   L10 looks like another video (perceptual hash of the stills and raw images vs every other video in the repo)
+  L11 text under the phone's Shorts UI (title/caption band at the bottom, button column on the right, top bar)
+  L12 dark rim around a cut-out (its outer edge darker than both the object inside it and the plate outside it)
 
 Outputs: lint.json (all numbers), lint.md (short summary, also written to the job summary), contact.png.
 Exit 1 when any check FAILs (the artifacts are uploaded either way).
@@ -33,6 +35,10 @@ ROPE_TOL_PX = 2.0
 HALO_TOL = 0.003            # mean linear-light change in the ring around glyphs (no shadow/glow = ~0)
 COVER_TOL = 0.01            # fraction of the hero's alpha that may be covered
 PHASH_TOL = 10              # Hamming distance (of 64 bits) at or below which two pictures count as the same picture
+# Shorts player UI on a 9:16 phone (fractions of the frame): the title / caption / channel band at the bottom, the
+# like-comment-share column on the right, the top bar. Text inside these is covered when the Short plays.
+SHORTS_UI = {'bottom': 0.79, 'right_x': 0.835, 'right_y': (0.42, 0.79), 'top': 0.07}
+DARK_RIM_MIN = 0.80         # edge luminance / min(inside, outside) below this = a visible dark rim (a bad cut-out)
 
 
 # ------------------------------------------------------------------ perceptual hash (similarity gate)
@@ -103,6 +109,62 @@ def warm_fraction(rgb_lin: np.ndarray, alpha: np.ndarray) -> tuple[float, list]:
             bad += c
             worst.append((int(c), h))
     return bad / m.sum(), [h for _, h in sorted(worst, reverse=True)[:3]]
+
+
+def shorts_ui_hits(box, W: int, H: int) -> list:
+    """Which Shorts UI zones a text box [x0, y0, x1, y1] (px) reaches into."""
+    x0, y0, x1, y1 = box
+    hits = []
+    if y1 > SHORTS_UI['bottom'] * H:
+        hits.append(f'bottom title/caption band (text bottom {y1:.0f} > {SHORTS_UI["bottom"] * H:.0f})')
+    ry0, ry1 = SHORTS_UI['right_y'][0] * H, SHORTS_UI['right_y'][1] * H
+    if x1 > SHORTS_UI['right_x'] * W and y1 > ry0 and y0 < ry1:
+        hits.append(f'right button column (text right edge {x1:.0f} > {SHORTS_UI["right_x"] * W:.0f})')
+    if y0 < SHORTS_UI['top'] * H:
+        hits.append(f'top bar (text top {y0:.0f} < {SHORTS_UI["top"] * H:.0f})')
+    return hits
+
+
+def dark_rim(img_lin: np.ndarray, alpha: np.ndarray, own_rgb: np.ndarray | None = None, sectors: int = 16) -> tuple[float, int, float, bool]:
+    """Worst ratio, over angular sectors around the object, of the luminance of its outer 2 px ring to the darker of
+    (the band 4-8 px inside it, the plate 2-5 px outside it). ~1 or more = clean edge; < DARK_RIM_MIN = a dark rim.
+    own_rgb (the object's own premultiplied colours before lighting): a sector whose edge is just as dark in the
+    object itself (a leather trim, a dark seam) is a real feature, not a cut-out rim, and is not counted.
+    Returns (ratio, sector, the object's own edge ratio there, made_by_pipeline). Thin pieces with no 'inside' (ropes) are ignored."""
+    solid = (alpha >= 0.5).astype(np.uint8)
+    ys, xs = np.nonzero(solid)
+    if len(xs) < 200:
+        return 1.0, -1, 1.0
+    pad = 12
+    x0, y0 = max(xs.min() - pad, 0), max(ys.min() - pad, 0)
+    x1, y1 = min(xs.max() + pad + 1, solid.shape[1]), min(ys.max() + pad + 1, solid.shape[0])
+    sl = solid[y0:y1, x0:x1]
+    din = cv2.distanceTransform(sl, cv2.DIST_L2, 5)
+    dout = cv2.distanceTransform(1 - sl, cv2.DIST_L2, 5)
+    lum = C.linear_to_srgb(np.clip(img_lin[y0:y1, x0:x1], 0, 1)) @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    ring = (sl > 0) & (din <= 2.0)
+    inner = (sl > 0) & (din >= 4.0) & (din <= 8.0)
+    out = (sl == 0) & (dout >= 2.0) & (dout <= 5.0)
+    yy, xx = np.mgrid[y0:y1, x0:x1]
+    ang = ((np.arctan2(yy - ys.mean(), xx - xs.mean()) + np.pi) / (2 * np.pi) * sectors).astype(int) % sectors
+    own = None
+    if own_rgb is not None:
+        oa = np.maximum(alpha[y0:y1, x0:x1], 1e-4)[..., None]
+        own = C.linear_to_srgb(np.clip(own_rgb[y0:y1, x0:x1] / oa, 0, 1)) @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    worst, ws, wo, bad = 9.9, -1, 9.9, False
+    for k in range(sectors):
+        r, i, o = ring & (ang == k), inner & (ang == k), out & (ang == k)
+        if r.sum() < 20 or i.sum() < 20 or o.sum() < 20:
+            continue
+        ratio = float(lum[r].mean()) / max(min(float(lum[i].mean()), float(lum[o].mean())), 1e-3)
+        own_ratio = float(own[r].mean()) / max(float(own[i].mean()), 1e-3) if own is not None else 9.9
+        made = ratio < DARK_RIM_MIN and own_ratio - ratio >= 0.08     # darker than the object's own edge: made by us
+        # report the worst made rim if there is one, else the worst sector (a real dark trim passes)
+        if (made and (not bad or ratio < worst)) or (not bad and not made and ratio < worst):
+            worst, ws, wo, bad = ratio, k, own_ratio, bad or made
+    if ws < 0:
+        return 1.0, -1, 9.9, False
+    return worst, ws, round(min(wo, 9.9), 2), bad
 
 
 def touches_edge(alpha: np.ndarray, px: int = 2) -> bool:
@@ -183,7 +245,23 @@ class Lint:
                 bx0, by0, bx1, by1 = t['box']
                 ok = bx0 >= sx0 - 1 and by0 >= sy0 - 1 and bx1 <= sx1 + 1 and by1 <= sy1 + 1
                 self.add(f, 'L05', ok, f'{t["text"]!r} box {[int(v) for v in t["box"]]} inside safe {[int(sx0), int(sy0), int(sx1), int(sy1)]}')
+            if self.H > self.W:                     # 9:16: the Shorts player covers these zones
+                for t in vis:
+                    hits = shorts_ui_hits(t['box'], self.W, self.H)
+                    self.add(f, 'L11', not hits, f'{t["text"]!r} box {[int(v) for v in t["box"]]}: ' + ('; '.join(hits) if hits else 'clear of the Shorts UI'))
         self.add(f, 'L06', len(vis) <= 2, f'{len(vis)} text item(s) on screen', len(vis))
+        world = None
+        for e in s['elements']:
+            a = tl['assets'][e['asset']]
+            if a['kind'] not in ('cutout', 'rig'):
+                continue
+            world = R.world_linear(f) if world is None else world
+            pieces = [(p['id'], R.element_layer(s, e, k, ('part', p['id']))) for p in a.get('parts') or []] if a['kind'] == 'rig' else [('', R.element_layer(s, e, k))]
+            for pid, (own, al) in pieces:
+                ratio, sec, own_r, made = dark_rim(world, al, own)
+                name = e['id'] + (f'/{pid}' if pid else '')
+                self.add(f, 'L12', not made, f'{name}: worst edge / min(inside, outside) luminance {ratio:.2f}, the object\'s own edge there {own_r:.2f} '
+                         f'(sector {sec}; FAIL = below {DARK_RIM_MIN} AND darker than the object itself: a rim made by the cut-out or the lighting)', round(ratio, 3))
         for g in R.rope_gaps(s, f):
             worst = max(g['gap_a_px'], g['gap_b_px'])
             self.add(f, 'L07', worst <= ROPE_TOL_PX, f'{g["rope"]}: ends {g["gap_a_px"]} px / {g["gap_b_px"]} px from their objects (limit {ROPE_TOL_PX})', worst)

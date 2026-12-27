@@ -67,6 +67,9 @@ def key_hash(key: dict) -> str:
     """Short hash of the key settings: part of a prepared file's name (a changed setting = a new file)."""
     k = {'mode': str(key.get('mode') or 'flat+model'), 'model': str(key.get('model') or 'birefnet-general-lite'),
          'bg': str(key.get('bg') or 'auto').upper(), 'choke_px': int(key.get('choke_px', 1)), 'feather_px': float(key.get('feather_px', 1.0))}
+    if int(key.get('edge_px', 2)) != 0 or key.get('fill_holes'):        # step 2b edge clean-up settings
+        k['edge_px'] = int(key.get('edge_px', 2))
+        k['fill_holes'] = int(key.get('fill_holes', 0) or 0)
     return hashlib.sha256(json.dumps(k, sort_keys=True).encode()).hexdigest()[:12]
 
 
@@ -105,7 +108,7 @@ def _trim(rgba: np.ndarray, thr=0.02):
 def _compose_rig(asset: dict, root: str) -> dict:
     cw, ch = asset['canvas']
     full = np.zeros((ch, cw, 4), np.float32)
-    parts, placed = {}, {}
+    parts, placed, part_scale = {}, {}, {}
     for p in asset['parts']:
         src = asset['src_assets'][p['id']]
         img = _trim(load_asset(src, root)['full']).copy()
@@ -125,13 +128,14 @@ def _compose_rig(asset: dict, root: str) -> dict:
         py = int(round({'top': y0, 'bottom': y1 - nh, 'center': (y0 + y1) / 2 - nh / 2}[p.get('align') or 'center']))
         parts[p['id']] = (img, (px, py))
         placed[p['id']] = [px, py, px + nw, py + nh]
+        part_scale[p['id']] = float(sc)                   # source image px -> rig canvas px (the look's softness uses it)
         xa, ya, xb, yb = max(px, 0), max(py, 0), min(px + nw, cw), min(py + nh, ch)
         if xb > xa and yb > ya:
             s_ = img[ya - py:yb - py, xa - px:xb - px]
             d = full[ya:yb, xa:xb]
             d *= (1 - s_[..., 3:4])
             d += s_
-    return {'full': full, 'parts': parts, 'size': (cw, ch), 'placed': placed}
+    return {'full': full, 'parts': parts, 'size': (cw, ch), 'placed': placed, 'part_scale': part_scale}
 
 
 def resolve_anchor(A: dict, asset: dict, at: dict) -> list:
@@ -151,7 +155,9 @@ def resolve_anchor(A: dict, asset: dict, at: dict) -> list:
     if snap:
         al = img[..., 3] >= 0.5
         lx, ly = int(np.clip(round(x - ox), 0, w - 1)), int(np.clip(round(y - oy), 0, h - 1))
-        if snap in ('top', 'bottom'):
+        if snap == 'nearest':
+            pass                                # only the step onto the nearest solid pixel below
+        elif snap in ('top', 'bottom'):
             col = np.nonzero(al[:, max(lx - 1, 0):lx + 2].any(1))[0]
             if len(col):
                 ly = int(col.min()) + 1 if snap == 'top' else int(col.max()) - 1
@@ -160,7 +166,7 @@ def resolve_anchor(A: dict, asset: dict, at: dict) -> list:
             if len(row):
                 lx = int(row.min()) + 1 if snap == 'left' else int(row.max()) - 1
         if not al[ly, lx]:                      # a corner can sit on a feathered pixel: step onto the nearest solid one
-            r = 16
+            r = 24
             ya, xa = max(ly - r, 0), max(lx - r, 0)
             win = al[ya:ly + r + 1, xa:lx + r + 1]
             yy, xx = np.nonzero(win)
