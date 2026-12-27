@@ -1,0 +1,277 @@
+{
+ "$description": "acro5 base theme: the full token contract. A plan may override any token (deep-merged, aliases resolved after the merge). Text/graphic colours may never be orange, yellow, gold or amber (validator). No shadow or glow tokens exist on purpose.",
+ "color": {
+  "$type": "color",
+  "prim": {
+   "ivory": {
+    "$value": "#F4EEE3"
+   },
+   "ink": {
+    "$value": "#0B0F14"
+   },
+   "ruby": {
+    "$value": "#FF2D55"
+   },
+   "coral": {
+    "$value": "#FF5A4E"
+   },
+   "white": {
+    "$value": "#FFFFFF"
+   }
+  },
+  "text": {
+   "primary": {
+    "$value": "{color.prim.ivory}"
+   },
+   "keyword": {
+    "$value": "{color.prim.ruby}"
+   },
+   "label": {
+    "$value": "{color.prim.ivory}"
+   },
+   "number": {
+    "$value": "{color.prim.ruby}"
+   },
+   "unit": {
+    "$value": "{color.prim.ivory}"
+   }
+  },
+  "pointer": {
+   "$value": "{color.prim.ivory}"
+  },
+  "danger": {
+   "$value": "{color.prim.coral}"
+  }
+ },
+ "fontFamily": {
+  "$type": "fontFamily",
+  "display": {
+   "$value": {
+    "file": "fonts/montserrat/Montserrat[wght].ttf"
+   }
+  },
+  "text": {
+   "$value": {
+    "file": "fonts/intertight/InterTight[wght].ttf"
+   }
+  },
+  "numeric": {
+   "$value": {
+    "file": "fonts/barlowsemicondensed/BarlowSemiCondensed-SemiBold.ttf",
+    "weight": 600
+   }
+  }
+ },
+ "size": {
+  "$type": "dimension",
+  "headline": {
+   "$value": {
+    "value": 7.4,
+    "unit": "ss"
+   }
+  },
+  "headline_min": {
+   "$value": {
+    "value": 5.0,
+    "unit": "ss"
+   }
+  },
+  "label": {
+   "$value": {
+    "value": 5.0,
+    "unit": "ss"
+   }
+  },
+  "label_min": {
+   "$value": {
+    "value": 4.85,
+    "unit": "ss"
+   }
+  },
+  "number": {
+   "$value": {
+    "value": 8.5,
+    "unit": "ss"
+   }
+  },
+  "number_min": {
+   "$value": {
+    "value": 6.0,
+    "unit": "ss"
+   }
+  },
+  "pointer_stroke": {
+   "$value": {
+    "value": 0.28,
+    "unit": "ss"
+   }
+  }
+ },
+ "type": {
+  "$type": "typography",
+  "headline": {
+   "$value": {
+    "fontFamily": "{fontFamily.display}",
+    "fontWeight": 600,
+    "fontSize": "{size.headline}",
+    "minSize": "{size.headline_min}",
+    "letterSpacing": -0.01,
+    "lineHeight": 1.08,
+    "case": "as-written",
+    "features": {
+     "kern": true
+    }
+   }
+  },
+  "keyword": {
+   "$value": {
+    "fontFamily": "{fontFamily.display}",
+    "fontWeight": 800,
+    "fontSize": "{size.headline}",
+    "letterSpacing": 0.0,
+    "lineHeight": 1.08,
+    "case": "upper",
+    "features": {
+     "kern": true
+    }
+   }
+  },
+  "label": {
+   "$value": {
+    "fontFamily": "{fontFamily.text}",
+    "fontWeight": 600,
+    "fontSize": "{size.label}",
+    "minSize": "{size.label_min}",
+    "letterSpacing": 0.06,
+    "lineHeight": 1.1,
+    "case": "upper",
+    "features": {
+     "kern": true
+    }
+   }
+  },
+  "number": {
+   "$value": {
+    "fontFamily": "{fontFamily.numeric}",
+    "fontWeight": 600,
+    "fontSize": "{size.number}",
+    "minSize": "{size.number_min}",
+    "letterSpacing": 0.0,
+    "lineHeight": 1.0,
+    "case": "upper",
+    "features": {
+     "kern": true,
+     "tnum": true
+    }
+   }
+  }
+ },
+ "curve": {
+  "$type": "cubicBezier",
+  "enter": {
+   "$value": [
+    0.16,
+    1.0,
+    0.3,
+    1.0
+   ]
+  },
+  "exit": {
+   "$value": [
+    0.3,
+    0.0,
+    0.8,
+    0.15
+   ]
+  },
+  "move": {
+   "$value": [
+    0.8,
+    0.0,
+    0.2,
+    1.0
+   ]
+  }
+ },
+ "duration": {
+  "$type": "duration",
+  "text_enter": {
+   "$value": {
+    "value": 300,
+    "unit": "ms"
+   }
+  },
+  "text_exit": {
+   "$value": {
+    "value": 180,
+    "unit": "ms"
+   }
+  },
+  "word_stagger": {
+   "$value": {
+    "value": 60,
+    "unit": "ms"
+   }
+  },
+  "letter_step": {
+   "$value": {
+    "value": 67,
+    "unit": "ms"
+   }
+  }
+ },
+ "motion": {
+  "$type": "number",
+  "text_blur_ss": {
+   "$value": 1.0
+  },
+  "text_rise_ss": {
+   "$value": 1.2
+  },
+  "text_overshoot": {
+   "$value": 0.0
+  }
+ },
+ "rule": {
+  "$type": "number",
+  "text_lead_frames": {
+   "$value": 0
+  },
+  "text_late_s": {
+   "$value": 0.25
+  },
+  "reading_s_per_word": {
+   "$value": 0.3
+  },
+  "reading_min_hold_s": {
+   "$value": 1.0
+  },
+  "text_max_items": {
+   "$value": 2
+  },
+  "contrast_min_large": {
+   "$value": 3.0
+  },
+  "contrast_min_label": {
+   "$value": 4.5
+  },
+  "label_min_px_1080": {
+   "$value": 52
+  }
+ },
+ "finish": {
+  "$type": "number",
+  "exposure": {
+   "$value": 0.0
+  },
+  "contrast": {
+   "$value": 1.0
+  },
+  "saturation": {
+   "$value": 1.0
+  },
+  "vignette": {
+   "$value": 0.15
+  }
+ }
+}
