@@ -1,0 +1,38 @@
+[project]
+name = "acro5"
+version = "5.0.0"
+description = "Acrobic v5: plan-driven cinematic explainer renderer (validate -> compile -> render -> assemble -> QA)"
+requires-python = "==3.12.*"
+dependencies = [
+  "numpy==2.2.6",
+  "opencv-python-headless==4.11.0.86",
+  "pillow==11.3.0",
+  "pydantic==2.14.4",
+  "uharfbuzz==0.57.0",
+  "fonttools==4.69.1",
+  "freetype-py==2.5.1",
+  "soundfile==0.13.1",
+  "scipy==1.15.3",
+]
+
+[project.optional-dependencies]
+# voice: only the voice job installs these (network TTS + alignment model)
+voice = [
+  "edge-tts==7.4.3",
+  "faster-whisper==1.2.1",
+  "av==15.1.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/acro5"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

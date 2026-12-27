@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.cache/
+tools/ffmpeg-bin/
+out/
+.pytest_cache/

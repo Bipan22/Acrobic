@@ -1,0 +1,5 @@
+# Pinned static ffmpeg/ffprobe for every v5 job (audit: imageio-ffmpeg 7.0.2 colour bug, missing ffmpeg on
+# runners, apt hangs). Verified by sha256 before use; cached in Actions by this sha.
+# Source: BtbN/FFmpeg-Builds release autobuild-2026-12-27-12-42 (GPL build, release line 8.1).
+URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-27-12-42/ffmpeg-n8.1.4-49-gaa9f7a5289-linux64-gpl-8.1.tar.xz
+SHA256=43b82e0090b8a9332e071c5b5bc9cf394d3fd85035276536d1f6178c796903c9
