@@ -188,7 +188,9 @@ jobs:
       - name: voice (edge-tts Andrew) + word timing check (faster-whisper)
         run: timeout 900 python -m acro5.voice "$PLAN" --out work/voice
       - name: compile the timeline once (timing checks run here)
-        run: python -m acro5.compile "$PLAN" --words work/voice/words.json --out work/timeline.json --ffmpeg-version "$($FFMPEG -version | head -1)"
+        run: |
+          python -m acro5.compile "$PLAN" --words work/voice/words.json --out work/timeline.json --ffmpeg-version "$($FFMPEG -version | head -1)"
+          cp -r .cache/fonts work/fonts   # static font instances, shipped so render runners never re-instance (deterministic, from sha-pinned files)
       - name: approval stills (stills mode only, no video)
         if: needs.validate.outputs.mode == 'stills'
         run: python -m acro5.work stills --timeline work/timeline.json --frames "${{ needs.validate.outputs.stills }}" --out stills
@@ -222,6 +224,7 @@ jobs:
             work/audio_sound.json
             work/voice/words.json
             work/timing-compile.json
+            work/fonts/
 
   render:
     needs: [validate, prepare, compile]
@@ -239,7 +242,7 @@ jobs:
         with: {python-version: '${{ needs.prepare.outputs.pyver }}', venv-key: '${{ needs.prepare.outputs.venv_key }}', ffmpeg-key: '${{ needs.prepare.outputs.ff_key }}'}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with: {name: compiled, path: work}
-      - run: echo "T_READY=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - run: mkdir -p .cache && cp -r work/fonts .cache/fonts && echo "T_READY=$(date +%s.%N)" >> "$GITHUB_ENV"
       - name: render frames ${{ matrix.start }}-${{ matrix.end }}
         run: python -m acro5.work work --timeline work/timeline.json --start ${{ matrix.start }} --end ${{ matrix.end }} --out seg/r${{ matrix.runner }} --procs 4
       - run: python -c "import json,os,time;t=time.time();json.dump({'job':'render','runner':${{ matrix.runner }},'frames':[${{ matrix.start }},${{ matrix.end }}],'setup_s':round(float(os.environ['T_READY'])-float(os.environ['T0']),1),'render_s':round(t-float(os.environ['T_READY']),1),'total_s':round(t-float(os.environ['T0']),1),'cpus':os.cpu_count()},open('seg/r${{ matrix.runner }}/timing-render.json','w'))"
@@ -288,7 +291,7 @@ jobs:
         with: {pattern: 'timing-*', merge-multiple: true, path: out/timing}
       - name: QA gate (frames, PTS, colour tags + decode-as-YouTube colour, green frames, loudness, text rules)
         id: qa
-        run: python -m acro5.qa --timeline work/timeline.json --final "out/${{ needs.validate.outputs.label }}.mp4" --out qa --sound work/audio_sound.json
+        run: mkdir -p .cache && cp -r work/fonts .cache/fonts && python -m acro5.qa --timeline work/timeline.json --final "out/${{ needs.validate.outputs.label }}.mp4" --out qa --sound work/audio_sound.json
       - name: timings
         if: always()
         run: |
