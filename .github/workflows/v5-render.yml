@@ -1,0 +1,253 @@
+name: v5 Render
+# validate (the approval lock) -> prepare (pinned env, loud caches) -> compile ONCE (voice, word timing,
+# timeline, matrix, sound) -> render (matrix of contiguous GOP-aligned ranges) -> assemble -> QA.
+# Only manual dispatch on branch v5. A real video renders only if its plan carries lolly's approval of a still.
+on:
+  workflow_dispatch:
+    inputs:
+      plan: {description: 'plan path (videos/<id>/plan.json)', required: true, default: videos/test-smoke/plan.json}
+      mode: {description: 'video = full render (needs lolly approval); stills = approval stills only (PNG, no video)', type: choice, options: [video, stills], default: video}
+      stills: {description: 'stills mode: frames like 30,120 or auto', required: false, default: auto}
+      max_runners: {description: 'upper bound on render runners (1-19)', required: false, default: '8'}
+      min_runners: {description: 'lower bound (raise to prove the matrix on a small plan)', required: false, default: '1'}
+      target_s: {description: 'target render seconds per runner (sets R from measured cost)', required: false, default: '60'}
+permissions: {contents: read}
+concurrency: {group: 'v5-render-${{ inputs.plan }}', cancel-in-progress: false}
+env:
+  PLAN: ${{ inputs.plan }}
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      kind: ${{ steps.v.outputs.kind }}
+      id: ${{ steps.v.outputs.id }}
+      needs_sfx: ${{ steps.v.outputs.needs_sfx }}
+      label: ${{ steps.v.outputs.label }}
+    steps:
+      - run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with: {python-version: '3.12'}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951   # v10.4.2
+        with: {enable-cache: true, cache-dependency-glob: uv.lock}
+      - run: timeout 300 uv sync --frozen --no-dev
+      - id: v
+        name: approval lock + rules (fails the run on any problem)
+        env: {PYTHONPATH: src, ACRO5_ROOT: '${{ github.workspace }}'}
+        run: |
+          test -f "$PLAN" || { echo "::error title=plan::$PLAN not found"; exit 1; }
+          EXTRA=""; [ "${{ inputs.mode }}" = "stills" ] && EXTRA="--stills-only"
+          .venv/bin/python -m acro5.validate "$PLAN" --json validate.json $EXTRA
+          .venv/bin/python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          p = json.load(open(os.environ['PLAN']))
+          sfx = any(s.get('sfx') for s in p['shots']) or bool(p.get('ambience'))
+          print(f"kind={p['kind']}"); print(f"id={p['id']}"); print(f"needs_sfx={'true' if sfx else 'false'}")
+          print(f"label={'TEST-' if p['kind'] == 'test' else ''}{p['id']}")
+          PY
+      - if: always()
+        run: python3 -c "import json,os,time;json.dump({'job':'validate','setup_s':0,'total_s':round(time.time()-float(os.environ['T0']),1)},open('timing-validate.json','w'))"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: timing-validate
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            validate.json
+            timing-validate.json
+
+  prepare:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      pyver: ${{ steps.py.outputs.python-version }}
+      venv_key: ${{ steps.k.outputs.venv }}
+      ff_key: ${{ steps.k.outputs.ff }}
+    steps:
+      - run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - id: py
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with: {python-version: '3.12'}
+      - id: k
+        run: |
+          echo "venv=venv-ubuntu-24.04-py${{ steps.py.outputs.python-version }}-${{ hashFiles('uv.lock', 'pyproject.toml') }}" >> "$GITHUB_OUTPUT"
+          echo "ff=ffmpeg-$(grep ^SHA256= tools/ffmpeg.lock | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+      - id: vc
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with: {path: .venv, key: '${{ steps.k.outputs.venv }}'}
+      - id: fc
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with: {path: tools/ffmpeg-bin, key: '${{ steps.k.outputs.ff }}'}
+      - name: report cache state (loudly)
+        run: |
+          [ "${{ steps.vc.outputs.cache-hit }}" = "true" ] && echo "::notice title=cache::venv HIT ${{ steps.k.outputs.venv }}" || echo "::warning title=cache::venv MISS ${{ steps.k.outputs.venv }} - building it from uv.lock now"
+          [ "${{ steps.fc.outputs.cache-hit }}" = "true" ] && echo "::notice title=cache::ffmpeg HIT" || echo "::warning title=cache::ffmpeg MISS - downloading the pinned build"
+      - if: steps.vc.outputs.cache-hit != 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951   # v10.4.2
+        with: {enable-cache: true, cache-dependency-glob: uv.lock}
+      - if: steps.vc.outputs.cache-hit != 'true'
+        name: build venv from the lockfile (hashes checked by uv)
+        run: |
+          timeout 600 uv sync --frozen --no-dev --extra voice --python "${{ steps.py.outputs.python-path }}"
+          .venv/bin/python -c "import acro5, faster_whisper, edge_tts, cv2, uharfbuzz, freetype; print('venv ok')"
+      - if: steps.fc.outputs.cache-hit != 'true'
+        run: tools/get-ffmpeg.sh
+      - if: steps.vc.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with: {path: .venv, key: '${{ steps.k.outputs.venv }}'}
+      - if: steps.fc.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with: {path: tools/ffmpeg-bin, key: '${{ steps.k.outputs.ff }}'}
+      - run: |
+          tools/ffmpeg-bin/ffmpeg -version | head -1
+          python3 -c "import json,os,time;json.dump({'job':'prepare','venv_hit':'${{ steps.vc.outputs.cache-hit }}','ffmpeg_hit':'${{ steps.fc.outputs.cache-hit }}','total_s':round(time.time()-float(os.environ['T0']),1)},open('timing-prepare.json','w'))"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with: {name: timing-prepare, path: timing-prepare.json, retention-days: 7}
+
+  compile:
+    needs: [validate, prepare]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      runners: ${{ steps.m.outputs.runners }}
+    steps:
+      - run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - uses: ./.github/actions/env
+        with: {python-version: '${{ needs.prepare.outputs.pyver }}', venv-key: '${{ needs.prepare.outputs.venv_key }}', ffmpeg-key: '${{ needs.prepare.outputs.ff_key }}'}
+      - run: echo "T_READY=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - name: whisper model cache
+        id: wc
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with: {path: ~/.cache/acro5-models, key: whisper-small.en-faster-whisper-1.2.1}
+      - run: '[ "${{ steps.wc.outputs.cache-hit }}" = "true" ] && echo "::notice title=cache::whisper model HIT" || echo "::warning title=cache::whisper model MISS - downloading small.en (once)"'
+      - name: voice (edge-tts Andrew) + word timing check (faster-whisper)
+        run: timeout 900 python -m acro5.voice "$PLAN" --out work/voice
+      - name: compile the timeline once (timing checks run here)
+        run: python -m acro5.compile "$PLAN" --words work/voice/words.json --out work/timeline.json --ffmpeg-version "$($FFMPEG -version | head -1)"
+      - name: approval stills (stills mode only, no video)
+        if: inputs.mode == 'stills'
+        run: python -m acro5.work stills --timeline work/timeline.json --frames "${{ inputs.stills }}" --out stills
+      - if: inputs.mode == 'stills'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with: {name: '${{ needs.validate.outputs.label }}-stills', path: stills/, retention-days: 14}
+      - id: m
+        if: inputs.mode == 'video'
+        name: matrix from measured cost
+        run: python -m acro5.work matrix --timeline work/timeline.json --max-runners "${{ inputs.max_runners }}" --min-runners "${{ inputs.min_runners }}" --target-s "${{ inputs.target_s }}" --procs 4 --out work/matrix.json
+      - name: sound library (Sonniss one-shots, Actions cache only)
+        if: inputs.mode == 'video' && needs.validate.outputs.needs_sfx == 'true'
+        id: sl
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with: {path: sfxlib, key: sfxlib-v1-x, restore-keys: sfxlib-v1-, fail-on-cache-miss: true}
+      - if: inputs.mode == 'video' && needs.validate.outputs.needs_sfx == 'true'
+        run: 'echo "::notice title=cache::sound library restored (${{ steps.sl.outputs.cache-matched-key }}): $(python -c "import json;print(len(json.load(open(\"sfxlib/index.json\"))[\"items\"]))") recordings"'
+      - name: sound mix + master (-14 LUFS, -1 dBTP measured on the AAC)
+        if: inputs.mode == 'video'
+        run: python -m acro5.sound --timeline work/timeline.json --vo work/voice/vo.wav --lib sfxlib --out work/audio.m4a
+      - run: python -c "import json,os,time;t=time.time();json.dump({'job':'compile','setup_s':round(float(os.environ['T_READY'])-float(os.environ['T0']),1),'total_s':round(t-float(os.environ['T0']),1)},open('work/timing-compile.json','w'))"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: compiled
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            work/timeline.json
+            work/matrix.json
+            work/audio.m4a
+            work/audio_sound.json
+            work/voice/words.json
+            work/timing-compile.json
+
+  render:
+    needs: [prepare, compile]
+    if: inputs.mode == 'video'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix: ${{ fromJson(needs.compile.outputs.matrix) }}
+    steps:
+      - run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - uses: ./.github/actions/env
+        with: {python-version: '${{ needs.prepare.outputs.pyver }}', venv-key: '${{ needs.prepare.outputs.venv_key }}', ffmpeg-key: '${{ needs.prepare.outputs.ff_key }}'}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with: {name: compiled, path: work}
+      - run: echo "T_READY=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - name: render frames ${{ matrix.start }}-${{ matrix.end }}
+        run: python -m acro5.work work --timeline work/timeline.json --start ${{ matrix.start }} --end ${{ matrix.end }} --out seg/r${{ matrix.runner }} --procs 4
+      - run: python -c "import json,os,time;t=time.time();json.dump({'job':'render','runner':${{ matrix.runner }},'frames':[${{ matrix.start }},${{ matrix.end }}],'setup_s':round(float(os.environ['T_READY'])-float(os.environ['T0']),1),'render_s':round(t-float(os.environ['T_READY']),1),'total_s':round(t-float(os.environ['T0']),1),'cpus':os.cpu_count()},open('seg/r${{ matrix.runner }}/timing-render.json','w'))"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with: {name: 'seg-${{ matrix.runner }}', path: 'seg/', retention-days: 2, compression-level: 0}
+
+  assemble:
+    needs: [validate, prepare, compile, render]
+    if: inputs.mode == 'video'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - uses: ./.github/actions/env
+        with: {python-version: '${{ needs.prepare.outputs.pyver }}', venv-key: '${{ needs.prepare.outputs.venv_key }}', ffmpeg-key: '${{ needs.prepare.outputs.ff_key }}'}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with: {name: compiled, path: work}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with: {pattern: 'seg-*', merge-multiple: true, path: seg}
+      - name: join segments by stream copy + mux the mastered audio (refuses gaps, stale or mixed timelines)
+        run: |
+          mkdir -p out
+          python -m acro5.work assemble --timeline work/timeline.json --segments seg --audio work/audio.m4a --out "out/${{ needs.validate.outputs.label }}.mp4"
+          mkdir -p out/timing
+          for d in seg/r*; do cp "$d/timing-render.json" "out/timing/timing-render-$(basename "$d").json"; done
+          python -c "import json,os,time;json.dump({'job':'assemble','total_s':round(time.time()-float(os.environ['T0']),1)},open('out/timing/timing-assemble.json','w'))"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with: {name: '${{ needs.validate.outputs.label }}-final', path: out/, retention-days: 7, compression-level: 0}
+
+  qa:
+    needs: [validate, prepare, compile, assemble]
+    if: inputs.mode == 'video'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - uses: ./.github/actions/env
+        with: {python-version: '${{ needs.prepare.outputs.pyver }}', venv-key: '${{ needs.prepare.outputs.venv_key }}', ffmpeg-key: '${{ needs.prepare.outputs.ff_key }}'}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with: {name: compiled, path: work}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with: {name: '${{ needs.validate.outputs.label }}-final', path: out}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with: {pattern: 'timing-*', merge-multiple: true, path: out/timing}
+      - name: QA gate (frames, PTS, colour tags + decode-as-YouTube colour, green frames, loudness, text rules)
+        id: qa
+        run: python -m acro5.qa --timeline work/timeline.json --final "out/${{ needs.validate.outputs.label }}.mp4" --out qa --sound work/audio_sound.json
+      - name: timings
+        if: always()
+        run: |
+          cp work/timing-compile.json out/timing/ 2>/dev/null || true
+          python - <<'PY'
+          import glob, json, os
+          rows = [json.load(open(f)) for f in sorted(glob.glob('out/timing/*.json'))]
+          os.makedirs('qa', exist_ok=True)
+          json.dump(rows, open('qa/timings.json', 'w'), indent=1)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as s:
+              s.write('### Timings (seconds)\n\n| job | runner | frames | setup | render | total |\n|---|---|---|---|---|---|\n')
+              for r in rows:
+                  s.write(f"| {r.get('job')} | {r.get('runner', '')} | {r.get('frames', '')} | {r.get('setup_s', '')} | {r.get('render_s', '')} | {r.get('total_s', '')} |\n")
+              if os.path.exists('qa/text_report.md'):
+                  s.write('\n' + open('qa/text_report.md').read())
+          PY
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with: {name: '${{ needs.validate.outputs.label }}-qa', path: qa/, retention-days: 14}

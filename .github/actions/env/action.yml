@@ -1,0 +1,25 @@
+name: acro5 environment (restore only)
+description: >
+  Restore the prepared Python venv and the pinned ffmpeg from the caches the `prepare` job built.
+  A miss FAILS the job (fail-on-cache-miss): a silent reinstall would hide a broken cache (audit Render #17).
+inputs:
+  python-version: {description: exact Python version from prepare, required: true}
+  venv-key: {description: venv cache key from prepare, required: true}
+  ffmpeg-key: {description: ffmpeg cache key from prepare, required: true}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+      with: {python-version: '${{ inputs.python-version }}'}
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+      with: {path: .venv, key: '${{ inputs.venv-key }}', fail-on-cache-miss: true}
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+      with: {path: tools/ffmpeg-bin, key: '${{ inputs.ffmpeg-key }}', fail-on-cache-miss: true}
+    - shell: bash
+      run: |
+        echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+        echo "FFMPEG=$GITHUB_WORKSPACE/tools/ffmpeg-bin/ffmpeg" >> "$GITHUB_ENV"
+        echo "FFPROBE=$GITHUB_WORKSPACE/tools/ffmpeg-bin/ffprobe" >> "$GITHUB_ENV"
+        echo "PYTHONPATH=$GITHUB_WORKSPACE/src" >> "$GITHUB_ENV"
+        echo "ACRO5_ROOT=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+        echo "::notice title=cache::venv + ffmpeg restored (hit): ${{ inputs.venv-key }} / ${{ inputs.ffmpeg-key }}"
