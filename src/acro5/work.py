@@ -29,6 +29,19 @@ def _init(tl_path, root):
     _R = Renderer(_TL, root)
 
 
+def _warm(first_frame: int):
+    """Build the pure caches ONCE in the parent (font instances, glyph masks, keyed assets, textures) so the
+    forked workers inherit them instead of each rebuilding them (measured: ~10 s per process on run 2)."""
+    from .prep import load_asset
+    for a in _TL['assets'].values():
+        load_asset(a, _R.root)
+    for s in _TL['shots']:
+        for t in s['text']:
+            for w in t['words']:
+                _R._word_mask(w)
+    _R.frame(first_frame)
+
+
 def gop_ranges(a: int, b: int, parts: int, gop: int):
     """Split [a, b) into <= parts contiguous ranges whose inner boundaries are multiples of gop."""
     blocks = [a] + list(range((a // gop + 1) * gop, b, gop))
@@ -85,9 +98,11 @@ def work(tl_path: str, root: str, start: int, end: int, out_dir: str, procs: int
     sub = gop_ranges(start, end, procs, gop)
     jobs = [(s, e, os.path.join(out_dir, f'seg_{s:06d}_{e:06d}.mp4'), gop) for s, e in sub]
     t0 = time.time()
+    _warm(start)
+    t_warm = round(time.time() - t0, 2)
     with mp.get_context('fork').Pool(len(jobs)) as pool:     # fork after the timeline is loaded once
         res = pool.map(_render_range, jobs)
-    rep = {'range': [start, end], 'segments': [], 'wall_s': round(time.time() - t0, 2), 'timeline': _TL['hash']}
+    rep = {'range': [start, end], 'segments': [], 'wall_s': round(time.time() - t0, 2), 'warm_s': t_warm, 'timeline': _TL['hash']}
     for a, b, seg, hs, dt in res:
         v = ENC.probe_video(seg)
         ok = v['packets'] == b - a

@@ -4,5 +4,5 @@
  "min_runners": 4,
  "max_runners": 8,
  "target_s": 60,
- "note": "TEST smoke run 2: prove validate -> compile -> 4-runner matrix render -> assemble -> QA (shapes/test cards only)"
+ "note": "TEST smoke run 3: warm caches before fork; measure warm setup (venv cache HIT) on a 4-runner matrix (shapes/test cards only)"
 }
