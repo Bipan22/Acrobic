@@ -49,7 +49,7 @@ def plan(pp, cp):
             {'id': 'a', 'purpose': 'block over the plain', 'start': '0f', 'end': 'w:7',
              'layers': [{'kind': 'plate', 'asset': 'plain', 'depth': 0.4, 'overscan': 1.2}],
              'elements': [{'id': 'b1', 'asset': 'block', 'at': [0.5, 0.35], 'height': 0.25,
-                           'motion': [{'kind': 'enter', 'at': '0f', 'from': [1.4, 0.35]}], 'follow': [{'part': 'low'}]}],
+                           'motion': [{'kind': 'enter', 'at': '0f', 'from': [0.72, 0.35]}], 'follow': [{'part': 'low'}]}],
              'camera': {'keys': [{'at': '0f', 'zoom': 1.0}, {'at': 'w:6', 'zoom': 1.06, 'spring': {'zeta': 0.8, 'freq_hz': 1.0}}]},
              'text': [{'role': 'label', 'text': 'RED BLOCK', 'at': 'w:1', 'zone': [0.1, 0.72, 0.9, 0.8], 'entrance': 'letters',
                        'pointer': {'element': 'b1', 'at': [0.5, 0.9]}}]},

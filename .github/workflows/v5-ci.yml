@@ -37,7 +37,31 @@ jobs:
       - name: validate every plan in videos/
         env: {PYTHONPATH: src, ACRO5_ROOT: '${{ github.workspace }}'}
         run: |
-          for p in videos/*/plan.json; do .venv/bin/python -m acro5.validate "$p"; done
+          # every rule except the approval lock (the render workflow enforces the lock on every video render)
+          for p in videos/*/plan.json; do .venv/bin/python -m acro5.validate "$p" --stills-only; done
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with: {name: pytest-report, path: pytest.xml, retention-days: 7, if-no-files-found: ignore}
+
+  assetprep:
+    # The GitHub asset-prep lane in its own pinned env: un-mixing / despill / de-halo unit tests, plus the two real
+    # CPU models (rembg u2netp matte, Depth-Anything-V2-Small depth) actually run, with the models cached.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with: {python-version: '3.12'}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951   # v10.4.2
+        with: {enable-cache: true, cache-dependency-glob: tools/assetprep/uv.lock}
+      - run: timeout 600 uv sync --frozen --project tools/assetprep
+      - id: mc
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: ~/.cache/acro5-models
+          key: acro5-models-ci-${{ hashFiles('tools/assetprep/models.lock', 'tools/assetprep/uv.lock') }}-u2netp-da2s
+      - name: asset-prep tests (real models on CPU)
+        env: {ACRO5_MODEL_TESTS: '1', ACRO5_TEST_MODEL: u2netp}
+        run: |
+          export ACRO5_MODELS="$HOME/.cache/acro5-models"
+          tools/assetprep/.venv/bin/python -m pytest -q -ra tools/assetprep/tests

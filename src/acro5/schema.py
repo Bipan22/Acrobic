@@ -88,7 +88,14 @@ class ThemeRef(Strict):
 
 # ---------------------------------------------------------------- assets (fresh per video)
 class KeySpec(Strict):
-    mode: Literal['flat']            # generated on a flat plain background, keyed in prep
+    """How a cut-out generated on a flat plain background becomes transparent.
+    flat       : colour key only (engine, milliseconds; fine for simple solid shapes and tests)
+    flat+model : GitHub `assets` job: a matting model (rembg) finds the object body, the flat key gives the exact edge
+                 and the see-through holes, then the known background colour is UN-MIXED out of every edge pixel
+                 (despill + de-halo). The default for real images.
+    model      : model matte only (objects whose colours touch the background colour)."""
+    mode: Literal['flat', 'flat+model', 'model'] = 'flat+model'
+    model: Literal['birefnet-general-lite', 'u2net', 'isnet-general-use'] = 'birefnet-general-lite'
     bg: str = 'auto'                 # '#RRGGBB' or 'auto' (border median)
     choke_px: int = Field(1, ge=0, le=4)
     feather_px: float = Field(1.0, ge=0, le=3)
@@ -96,9 +103,11 @@ class KeySpec(Strict):
 
 class Part(Strict):
     id: str = Field(pattern=r'^[a-z0-9][a-z0-9_-]*$')
-    rect: tuple[float, float, float, float]      # fractions of the asset image: x0, y0, x1, y1
+    rect: tuple[float, float, float, float]      # fractions of the asset image (rig: of its canvas): x0, y0, x1, y1
     parent: Optional[str] = None
     pivot: Optional[tuple[float, float]] = None  # fractions of the asset image; where the child hangs/rotates
+    src: Optional[str] = None                    # rig only: the cut-out asset whose pixels this part is
+    align: Literal['center', 'top', 'bottom'] = 'center'   # rig only: where the trimmed cut-out sits inside rect
 
     @model_validator(mode='after')
     def _r(self):
@@ -122,8 +131,9 @@ class ProcDraw(Strict):
 
 class Asset(Strict):
     id: str = Field(pattern=r'^[a-z0-9][a-z0-9_-]*$')
-    kind: Literal['plate', 'cutout', 'procedural']
+    kind: Literal['plate', 'cutout', 'procedural', 'rig']
     file: Optional[str] = None
+    canvas: Optional[tuple[int, int]] = None   # rig only: pixel size of the rig's own space (parts are placed in it)
     sha256: Optional[str] = None
     draw: Optional[ProcDraw] = None
     source: Literal['hark-generate_image', 'public-domain', 'own', 'procedural']
@@ -140,6 +150,11 @@ class Asset(Strict):
         if self.kind == 'procedural':
             if self.draw is None or self.file:
                 raise ValueError(f'asset {self.id}: procedural assets have draw and no file')
+        elif self.kind == 'rig':
+            if self.file or self.draw or not self.canvas:
+                raise ValueError(f'asset {self.id}: a rig has a canvas and parts made from other cut-outs (no file, no draw)')
+            if len(self.parts) < 2 or any(not p.src for p in self.parts):
+                raise ValueError(f'asset {self.id}: a rig needs 2+ parts and every part names its src cut-out')
         else:
             if not self.file or not self.sha256:
                 raise ValueError(f'asset {self.id}: image assets need file and sha256')
@@ -149,6 +164,8 @@ class Asset(Strict):
                 raise ValueError(f'asset {self.id}: say the planned light (direction, colour) so cut-outs match plates')
             if self.source == 'hark-generate_image' and not self.prompt:
                 raise ValueError(f'asset {self.id}: generated images must keep their prompt')
+        if self.kind != 'rig' and any(p.src for p in self.parts):
+            raise ValueError(f'asset {self.id}: only rig parts take src')
         ids = [p.id for p in self.parts]
         if len(set(ids)) != len(ids):
             raise ValueError(f'asset {self.id}: duplicate part ids')
@@ -161,7 +178,8 @@ class Asset(Strict):
 # ---------------------------------------------------------------- physical connections checklist
 class Attach(Strict):
     part: str
-    at: tuple[float, float]          # fractions of the asset image
+    at: tuple[float, float]          # fractions of the asset image; on a rig: fractions of that PART's own placed box
+    snap: Optional[Literal['top', 'bottom', 'left', 'right']] = None   # slide to the real silhouette edge on that side
 
 
 class RopeStyle(Strict):
@@ -195,12 +213,19 @@ class GradientLayer(Strict):
     stops: list[tuple[float, str]] = Field(min_length=2)
 
 
+class DepthParallax(Strict):
+    """Per-pixel parallax from a Depth-Anything-V2-Small depth map made in the GitHub `assets` job: near pixels of
+    the plate move like depth `depth + near`, far pixels like `depth` (camera zoom/pan only; nothing new is painted)."""
+    near: float = Field(0.35, gt=0, le=1.2)
+
+
 class PlateLayer(Strict):
     kind: Literal['plate']
     asset: str
     depth: float = Field(0.3, ge=0, le=2)
     overscan: float = Field(1.15, ge=1.0, le=2.0)   # plates are bigger than the frame so moves never show an edge
     offset: XY = (0.0, 0.0)
+    parallax: Optional[DepthParallax] = None
 
 
 class HazeLayer(Strict):
@@ -221,6 +246,7 @@ class ParticleLayer(Strict):
     opacity: tuple[float, float] = (0.15, 0.5)
     depth: tuple[float, float] = (0.4, 1.6)
     drift_px_s: tuple[float, float] = (0.0, -12.0)
+    step_fps: Optional[int] = Field(None, ge=6, le=24)   # stepped (on-twos) animation for this layer
     _c = field_validator('color')(classmethod(lambda cls, v: _hex(v)))
 
 
@@ -291,6 +317,34 @@ class Follow(Strict):
     gain: float = Field(1.0, gt=0, le=3)
 
 
+class KeyLight(Strict):
+    dir_deg: float = Field(-60.0, ge=-180, le=180)   # where the light comes FROM, screen degrees (0 = right, -90 = top)
+    color: str = '#FFF4E6'
+    strength: float = Field(0.25, ge=0, le=1)        # light side brighter / shadow side darker
+    rim: float = Field(0.35, ge=0, le=1.5)           # thin bright edge on the side facing the light
+    rim_px: float = Field(3.0, ge=0.5, le=12)
+    _c = field_validator('color')(classmethod(lambda cls, v: _hex(v)))
+
+
+class ContactShadow(Strict):
+    opacity: float = Field(0.45, gt=0, le=0.9)
+    width: float = Field(0.8, gt=0.05, le=2)        # fraction of the element's opaque width
+    height_px: float = Field(26, gt=2, le=200)
+    offset_px: float = Field(4, ge=-40, le=200)      # below the element's lowest opaque pixel
+    blur_px: float = Field(14, ge=1, le=80)
+
+
+class Look(Strict):
+    """Lights a cut-out INTO its plate (engine, every frame): colour/exposure match to the plate behind it, a key
+    light from the plate's light direction with a rim, light wrap (the plate's light bleeding over the edge), and
+    an optional contact shadow on the ground. Defaults apply to every image cut-out."""
+    match: float = Field(0.3, ge=0, le=1)
+    key: Optional[KeyLight] = KeyLight()
+    wrap: float = Field(0.35, ge=0, le=1)
+    wrap_px: float = Field(10, ge=1, le=60)
+    shadow: Optional[ContactShadow] = None
+
+
 class Element(Strict):
     id: str = Field(pattern=r'^[a-z0-9][a-z0-9_-]*$')
     asset: str
@@ -302,6 +356,9 @@ class Element(Strict):
     z: int = 0
     motion: list[Motion] = Field(default_factory=list)
     follow: list[Follow] = Field(default_factory=list)
+    look: Optional[Look] = None           # None = the default Look for image cut-outs / rigs, nothing for procedural
+    keep_clear: bool = False              # the hero: nothing (no element, no text) may cover it (still-lint L10)
+    step_fps: Optional[int] = Field(None, ge=6, le=24)   # stepped animation (12 = on twos) for this element only
 
 
 # ---------------------------------------------------------------- camera, light, transitions
@@ -467,6 +524,7 @@ class Plan(Strict):
     format: Literal['shorts', 'landscape'] = 'shorts'
     seed: int = Field(ge=0, lt=2 ** 32)
     approval: Optional[Approval] = None
+    pipeline_test: Optional[str] = Field(None, min_length=12)   # TEST with real images (what it proves); stills only until approved
     voice: Voice
     theme: ThemeRef = ThemeRef()
     assets: list[Asset] = Field(default_factory=list)

@@ -1,0 +1,12 @@
+[project]
+# Asset prep runs in its OWN pinned env (GitHub `assets` job only): rembg 2.0.98 needs numpy 2.5 / pillow 13 /
+# scipy 1.18, the engine is pinned to numpy 2.2.6 / pillow 11.3. The engine only reads the PNGs this writes.
+name = "acro5-assetprep"
+version = "1.0.0"
+requires-python = "==3.12.*"
+dependencies = [
+  "rembg[cpu]==2.0.98",          # MIT; models: birefnet-general-lite (MIT), u2net (Apache-2.0), isnet-general-use (Apache-2.0)
+  "onnxruntime==1.32.0",         # MIT; also runs Depth-Anything-V2-Small (Apache-2.0)
+  "opencv-python-headless==4.13.0.92",
+  "pytest==9.2.0",
+]

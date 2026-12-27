@@ -16,7 +16,7 @@ from . import colour as C
 from . import easing as E
 from . import geom as G
 from .fonts import Registry, REPO
-from .prep import load_asset, testcard
+from .prep import load_asset, load_depth, testcard
 
 
 def _over(dst: np.ndarray, src_rgb: np.ndarray, src_a: np.ndarray, x0: int, y0: int, dst_a: np.ndarray | None = None):
@@ -69,6 +69,14 @@ class Renderer:
         self._masks: dict = {}
         self._mip: dict = {}
         self._pool: dict = {}
+        self._grid = None
+        self._dt: dict = {}
+
+    def step_k(self, k: int, step_fps) -> int:
+        """Stepped animation (12 fps = 'on twos'): hold each pose for fps/step frames."""
+        if not step_fps or step_fps >= self.fps:
+            return k
+        return int(math.floor(math.floor(k * step_fps / self.fps) * self.fps / step_fps + 1e-6))
 
     # ------------------------------------------------------------------ helpers
     def shots_at(self, f: int):
@@ -133,7 +141,10 @@ class Renderer:
             th, tw = tex.shape[:2]
             x0 = W / 2 - tw / 2 + L['offset'][0] * W
             y0 = H / 2 - th / 2 + L['offset'][1] * H
-            canvas[:] = self._warp_full(tex, Mc @ G.translate(x0, y0))
+            if not L.get('parallax'):
+                canvas[:] = self._warp_full(tex, Mc @ G.translate(x0, y0))
+            else:
+                canvas[:] = self._depth_warp(tex, a, L, cam, k, off, x0, y0)
         elif kind == 'haze':
             cy = G.apply(Mc, [[W / 2, L['y'] * H]])[0][1]
             hh = L['height'] * H * (cam['zoom'][k] ** L['depth'])
@@ -144,7 +155,7 @@ class Renderer:
             canvas += (prof[:, None] * col)[:, None, :]
         elif kind == 'particles':
             p = L['p']
-            t = f / self.fps
+            t = (f - k + self.step_k(k, L.get('step_fps'))) / self.fps
             col = C.hex_linear(L['color'])
             acc = np.zeros((H, W), np.float32)
             for x, y, sz, al, dp, ph in zip(p['x'], p['y'], p['size'], p['alpha'], p['depth'], p['phase']):
@@ -168,6 +179,37 @@ class Renderer:
                 sl += spr[y0 - ya:y1 - ya, x0 - xa:x1 - xa] * (1 - sl)
             canvas *= (1 - acc)[..., None]
             canvas += acc[..., None] * col
+
+    def _depth_warp(self, tex, a, L, cam, k, off, x0, y0):
+        """Per-pixel parallax: each plate pixel moves like a layer at depth + near * z (z: 0 far .. 1 near, from the
+        Depth-Anything-V2-Small map). Inverse mapping by fixed-point iteration (2 passes), one remap of the plate."""
+        W, H = self.W, self.H
+        th, tw = tex.shape[:2]
+
+        def build():
+            d = load_depth(a, self.root)
+            d = cv2.resize(d, (tw, th), interpolation=cv2.INTER_AREA)
+            return cv2.GaussianBlur(d, (0, 0), max(1.0, tw / 600.0))      # soft depth edges: no tearing
+        dtex = self._texture(('depth', a['id'], tw, th), build)
+        if self._grid is None:
+            yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+            self._grid = (xx, yy)
+        xx, yy = self._grid
+        dep = L['depth']
+        T = G.translate(x0, y0)
+        maps = []
+        for d_ in (dep, dep + L['parallax']['near']):
+            inv = np.linalg.inv(G.camera_matrix(cam, k, d_, W, H, off) @ T)
+            maps.append((inv[0, 0] * xx + inv[0, 1] * yy + inv[0, 2], inv[1, 0] * xx + inv[1, 1] * yy + inv[1, 2]))
+        (fx, fy), (nx, ny) = maps
+        z = cv2.remap(dtex, fx.astype(np.float32), fy.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        for _ in range(2):
+            sx = (fx + (nx - fx) * z).astype(np.float32)
+            sy = (fy + (ny - fy) * z).astype(np.float32)
+            z = cv2.remap(dtex, sx, sy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        sx = (fx + (nx - fx) * z).astype(np.float32)
+        sy = (fy + (ny - fy) * z).astype(np.float32)
+        return cv2.remap(tex, sx, sy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
 
     def _part_matrices(self, s, e, k, frac=0.0):
         """Screen matrices of each part of an element at frame index k (+ fractional offset for motion blur)."""
@@ -211,30 +253,110 @@ class Renderer:
         out = cv2.warpAffine(src, Mw[:2], (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         _over(canvas, out[..., :3], out[..., 3], x0, y0, alpha)
 
-    def _draw_element(self, canvas, s, e, k):
+    def element_layer(self, s, e, k):
+        """The element alone (parts + ropes), premultiplied linear RGB + alpha, full frame, before its look."""
         a = self.tl['assets'][e['asset']]
         A = load_asset(a, self.root)
         tr = e['track']
         n = len(tr['x'])
+        step = e.get('step_fps')
+        k = self.step_k(k, step)
         k0, k1 = max(k - 1, 0), min(k + 1, n - 1)
         speed = math.hypot(tr['x'][k1] - tr['x'][k0], tr['y'][k1] - tr['y'][k0]) / max(k1 - k0, 1)
-        # motion blur only on fast moves (judder band starts ~5 px/frame); 180-degree shutter, ~1 sample / 2 px
-        samples = 1 if speed < 4 else int(min(16, math.ceil(speed * 0.5 / 2)) + 1)
-        if samples == 1:
-            self._draw_element_once(canvas, None, s, e, k, 0.0, a, A)
-            return
-        acc_rgb = np.zeros_like(canvas)
-        acc_a = np.zeros(canvas.shape[:2], np.float32)
-        for o in np.linspace(-0.25, 0.25, samples):
-            rgb = np.zeros_like(canvas)
-            al = np.zeros(canvas.shape[:2], np.float32)
+        # motion blur only on fast moves (judder band starts ~5 px/frame); 180-degree shutter, ~1 sample / 2 px.
+        # Stepped elements never blur (a held drawing is sharp, that is the look).
+        samples = 1 if (speed < 4 or step) else int(min(16, math.ceil(speed * 0.5 / 2)) + 1)
+        acc_rgb = np.zeros((self.H, self.W, 3), np.float32)
+        acc_a = np.zeros((self.H, self.W), np.float32)
+        offs = [0.0] if samples == 1 else np.linspace(-0.25, 0.25, samples)
+        for o in offs:
+            if samples == 1:
+                self._draw_element_once(acc_rgb, acc_a, s, e, k, 0.0, a, A)
+                break
+            rgb = np.zeros_like(acc_rgb)
+            al = np.zeros_like(acc_a)
             self._draw_element_once(rgb, al, s, e, k, float(o), a, A)
             acc_rgb += rgb
             acc_a += al
-        acc_rgb /= samples
-        acc_a /= samples
-        canvas *= (1.0 - acc_a)[..., None]
-        canvas += acc_rgb
+        if samples > 1:
+            acc_rgb /= samples
+            acc_a /= samples
+        return acc_rgb, acc_a
+
+    def _draw_element(self, canvas, s, e, k):
+        rgb, al = self.element_layer(s, e, k)
+        ys, xs = np.nonzero(al > 0.002)
+        if not len(xs):
+            return
+        if e.get('look'):
+            self._apply_look(canvas, rgb, al, e['look'], (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+        canvas *= (1.0 - al)[..., None]
+        canvas += rgb
+
+    def _apply_look(self, canvas, rgb, al, L, bb):
+        """Light the cut-out into its plate (in place on rgb): colour/exposure match to the plate behind it, key
+        light + rim from the plate's light direction, light wrap at the edges; contact shadow onto the canvas."""
+        W, H = self.W, self.H
+        pad = int(L['wrap_px'] * 3 + 8)
+        x0, y0, x1, y1 = max(bb[0] - pad, 0), max(bb[1] - pad, 0), min(bb[2] + pad, W), min(bb[3] + pad, H)
+        fg = rgb[y0:y1, x0:x1]
+        a = al[y0:y1, x0:x1]
+        bg = canvas[y0:y1, x0:x1]
+        lumw = np.array([0.2126, 0.7152, 0.0722], np.float32)
+        aw = float(a.sum())
+        if aw < 1:
+            return
+        un = fg / np.maximum(a, 1e-4)[..., None]
+        if L['match'] > 0:
+            fgm = (un * a[..., None]).reshape(-1, 3).sum(0) / aw
+            bgm = bg.reshape(-1, 3).mean(0) + 1e-5
+            lf, lb = float(fgm @ lumw) + 1e-5, float(bgm @ lumw)
+            chroma = np.clip((bgm / lb) / (fgm / lf + 1e-5), 0.8, 1.25) ** L['match']
+            expo = float(np.clip(lb / lf, 0.5, 2.0) ** (0.35 * L['match']))
+            un = un * (chroma * expo).astype(np.float32)
+        k = L.get('key')
+        if k:
+            th = math.radians(k['dir_deg'])
+            lx, ly = math.cos(th), math.sin(th)
+            hh, ww = a.shape
+            yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
+            cx = float((xx * a).sum() / aw)
+            cy = float((yy * a).sum() / aw)
+            half = 0.5 * math.hypot(bb[2] - bb[0], bb[3] - bb[1]) + 1
+            proj = np.clip(((xx - cx) * lx + (yy - cy) * ly) / half, -1, 1)
+            un = un * (1 + k['strength'] * 0.5 * proj)[..., None]
+            if k['rim'] > 0:
+                r = max(1, int(round(k['rim_px'])))
+                band = np.clip(a - cv2.erode(a, np.ones((2 * r + 1, 2 * r + 1), np.uint8)), 0, 1)
+                ab = cv2.GaussianBlur(a, (0, 0), max(2.0, r * 2.0))
+                gx = cv2.Sobel(ab, cv2.CV_32F, 1, 0, ksize=3)
+                gy = cv2.Sobel(ab, cv2.CV_32F, 0, 1, ksize=3)
+                nrm = np.sqrt(gx * gx + gy * gy) + 1e-6
+                facing = np.clip(-(gx * lx + gy * ly) / nrm, 0, 1)        # outward normal . light direction
+                un = un + (k['rim'] * band * facing)[..., None] * C.hex_linear(k['color'])
+        if L['wrap'] > 0:
+            bgb = cv2.GaussianBlur(bg, (0, 0), L['wrap_px'])
+            inner = np.clip(1.0 - cv2.GaussianBlur(a, (0, 0), L['wrap_px'] / 2), 0, 1) * 2.0
+            wm = np.clip(inner, 0, 1) * L['wrap']
+            un = un * (1 - wm[..., None]) + bgb * wm[..., None]
+        rgb[y0:y1, x0:x1] = np.clip(un, 0, None) * a[..., None]
+        sh = L.get('shadow')
+        if sh:
+            ys, xs = np.nonzero(al > 0.5)
+            if len(xs):
+                bot = ys.max()
+                foot = xs[ys >= bot - max(3, (bot - ys.min()) * 0.06)]
+                cx = float(foot.mean())
+                wpx = (xs.max() - xs.min()) * sh['width'] / 2
+                cyy = bot + sh['offset_px']
+                pad2 = int(sh['blur_px'] * 3)
+                ex0, ex1 = int(max(cx - wpx - pad2, 0)), int(min(cx + wpx + pad2, W))
+                ey0, ey1 = int(max(cyy - sh['height_px'] - pad2, 0)), int(min(cyy + sh['height_px'] + pad2, H))
+                if ex1 > ex0 and ey1 > ey0:
+                    m = np.zeros((ey1 - ey0, ex1 - ex0), np.float32)
+                    cv2.ellipse(m, (int(cx - ex0), int(cyy - ey0)), (max(1, int(wpx)), max(1, int(sh['height_px'] / 2))), 0, 0, 360, 1.0, -1, cv2.LINE_AA)
+                    m = cv2.GaussianBlur(m, (0, 0), sh['blur_px']) * sh['opacity']
+                    canvas[ey0:ey1, ex0:ex1] *= (1 - m)[..., None]
 
     def _draw_element_once(self, canvas, alpha, s, e, k, frac, a, A):
         Me, mats, sc = self._part_matrices(s, e, k, frac)
@@ -252,14 +374,51 @@ class Renderer:
             img, (px, py) = A['parts'][p['id']]
             self._draw_image(canvas, img, mats[p['id']] @ G.translate(px, py), (a['id'], p['id']), sc, alpha)
 
+    @staticmethod
+    def _rope_ends(c, mats, sw, sh):
+        qa = c['a'].get('px') or [c['a']['at'][0] * sw, c['a']['at'][1] * sh]
+        qb = c['b'].get('px') or [c['b']['at'][0] * sw, c['b']['at'][1] * sh]
+        return G.apply(mats[c['a']['part']], [qa])[0], G.apply(mats[c['b']['part']], [qb])[0]
+
+    def rope_gaps(self, s, f) -> list:
+        """Still-lint L07: for every drawn rope, how far (screen px) each end is from the nearest opaque pixel
+        (alpha >= 0.5) of the part it is tied to, at frame f. 0 = the rope starts on the object."""
+        k = f - s['live'][0]
+        out = []
+        for e in s['elements']:
+            a = self.tl['assets'][e['asset']]
+            A = load_asset(a, self.root)
+            sw, sh = a['size']
+            Me, mats, sc = self._part_matrices(s, e, self.step_k(k, e.get('step_fps')))
+            for c in s['ropes']:
+                if c['asset'] != e['asset'] or c['a']['part'] not in mats or c['b']['part'] not in mats:
+                    continue
+                ends = self._rope_ends(c, mats, sw, sh)
+                gaps = []
+                for end, q in zip(('a', 'b'), ends):
+                    pid = c[end]['part']
+                    img, (px, py) = A['parts'][pid]
+                    key = (a['id'], pid)
+                    if key not in self._dt:
+                        self._dt[key] = cv2.distanceTransform((img[..., 3] < 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+                    dt = self._dt[key]
+                    inv = np.linalg.inv(mats[pid] @ G.translate(px, py))
+                    u, v = G.apply(inv, [q])[0]
+                    hh, ww = dt.shape
+                    ui, vi = int(np.clip(round(u), 0, ww - 1)), int(np.clip(round(v), 0, hh - 1))
+                    outside = math.hypot(u - ui, v - vi)
+                    gaps.append(round(float((dt[vi, ui] + outside) * abs(sc)), 2))
+                out.append({'rope': c['id'], 'element': e['id'], 'gap_a_px': gaps[0], 'gap_b_px': gaps[1],
+                            'a_px': [round(float(x), 1) for x in ends[0]], 'b_px': [round(float(x), 1) for x in ends[1]]})
+        return out
+
     def _draw_ropes(self, canvas, s, e, mats, alpha=None):
         a = self.tl['assets'][e['asset']]
         sw, sh = a['size']
         for c in s['ropes']:
             if c['asset'] != e['asset'] or c['a']['part'] not in mats or c['b']['part'] not in mats:
                 continue
-            pa = G.apply(mats[c['a']['part']], [[c['a']['at'][0] * sw, c['a']['at'][1] * sh]])[0]
-            pb = G.apply(mats[c['b']['part']], [[c['b']['at'][0] * sw, c['b']['at'][1] * sh]])[0]
+            pa, pb = self._rope_ends(c, mats, sw, sh)
             st = c.get('style') or {'width_px': 3.0, 'color': '#3A2E24', 'slack': 0.04}
             d = float(np.hypot(*(pb - pa)))
             sag = 0.5 * math.sqrt(max(((1 + st['slack']) * d) ** 2 - d * d, 0.0))
@@ -356,7 +515,7 @@ class Renderer:
             self._masks[key] = inst.raster([tuple(g) for g in w['glyphs']], w['size'])
         return self._masks[key]
 
-    def draw_text(self, canvas, s, f, weight=1.0):
+    def draw_text(self, canvas, s, f, weight=1.0, alpha_out=None):
         fps = self.fps
         for t in s['text']:
             if not (t['at'] <= f < t['until']):
@@ -394,17 +553,17 @@ class Renderer:
                 y0 = int(round(w['y'] + rise)) - oy
                 col = C.hex_linear(w['color'])
                 aa = a * opacity
-                _over(canvas, aa[..., None] * col, aa, x0, y0)
+                _over(canvas, aa[..., None] * col, aa, x0, y0, alpha_out)
             if t['pointer']:
-                self._pointer(canvas, s, t, f, box, fade_out * weight)
+                self._pointer(canvas, s, t, f, box, fade_out * weight, alpha_out)
 
-    def _pointer(self, canvas, s, t, f, box, op):
+    def _pointer(self, canvas, s, t, f, box, op, alpha_out=None):
         pt = t['pointer']
         e = [x for x in s['elements'] if x['id'] == pt['element']]
         if not e:
             return
         e = e[0]
-        k = f - s['live'][0]
+        k = self.step_k(f - s['live'][0], e.get('step_fps'))
         Me, mats, _ = self._part_matrices(s, e, k)
         sw, sh = self.tl['assets'][e['asset']]['size']
         tip = G.apply(Me, [[pt['at'][0] * sw, pt['at'][1] * sh]])[0]
@@ -416,7 +575,7 @@ class Renderer:
         if m:
             cov, x0, y0 = m
             cov = cov * op
-            _over(canvas, cov[..., None] * C.hex_linear(pt['color']), cov, x0, y0)
+            _over(canvas, cov[..., None] * C.hex_linear(pt['color']), cov, x0, y0, alpha_out)
 
     # ------------------------------------------------------------------ finish
     def finish(self, lin: np.ndarray, f: int) -> np.ndarray:

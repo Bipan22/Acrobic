@@ -10,7 +10,8 @@ Compile-time checks (they need the real voice timing, so they cannot all run in 
   C05 reading time (>= 1 s and 0.3 s per word)           C06 more than 2 text items on screen
   C07 a body (person/creature) cropped by the frame       C08 camera move shows a plate edge
   C09 text contrast against the actual picture under it  C10 text does not fit its zone / label below 52 px
-  C11 text overlapping a subject (element)
+  C11 text overlapping a subject (element)            C12 empty opening (the hero is not on screen from frame 0)
+  C13 a prepared cut-out / depth map from the GitHub assets job is missing
 """
 from __future__ import annotations
 
@@ -165,6 +166,7 @@ class Compiler:
             'audio_s': end_s,
         }
         self._check_text_overlap(tl)
+        self._check_opening(tl)
         self._check_body_and_plates(tl)
         self._check_text_over_subjects(tl)
         if not self.errors:
@@ -193,21 +195,50 @@ class Compiler:
 
     def _bake_assets(self) -> dict:
         from PIL import Image
+        from . import prep as PR
+        from .validate import file_sha
         out = {}
-        for a in self.plan.assets:
+        parallax = {L.asset for s in self.plan.shots for L in s.layers if L.kind == 'plate' and L.parallax}
+        order = [a for a in self.plan.assets if a.kind != 'rig'] + [a for a in self.plan.assets if a.kind == 'rig']
+        for a in order:
             d = a.model_dump()
-            if a.kind == 'procedural':
-                d['size'] = [a.draw.w, a.draw.h]
-            else:
-                with Image.open(os.path.join(self.root, a.file)) as im:
-                    d['size'] = list(im.size)
-            if a.kind != 'plate':
-                from .prep import load_asset
-                al = load_asset(d, self.root)['full'][..., 3]
-                ys, xs = np.nonzero(al > 0.05)
-                d['opaque_bbox'] = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1] if len(xs) else [0, 0, 1, 1]
+            try:
+                if a.kind == 'procedural':
+                    d['size'] = [a.draw.w, a.draw.h]
+                elif a.kind == 'rig':
+                    d['size'] = list(a.canvas)
+                    d['src_assets'] = {p.id: out[p.src] for p in a.parts}
+                else:
+                    with Image.open(os.path.join(self.root, a.file)) as im:
+                        d['size'] = list(im.size)
+                    if a.key and a.key.mode != 'flat':
+                        pp = PR.prepared_path(d, self.root)
+                        d['prepared_sha256'] = file_sha(pp) if os.path.exists(pp) else None
+                    if a.id in parallax:
+                        dp = PR.depth_path(d, self.root)
+                        if not os.path.exists(dp):
+                            raise PR.PreparedMissing(f'plate {a.id}: depth map {os.path.basename(dp)} missing (GitHub assets job)')
+                        d['depth_sha256'] = file_sha(dp)
+                if a.kind != 'plate':
+                    A = PR.load_asset(d, self.root)
+                    al = A['full'][..., 3]
+                    ys, xs = np.nonzero(al > 0.05)
+                    d['opaque_bbox'] = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1] if len(xs) else [0, 0, 1, 1]
+                    if a.kind == 'rig':
+                        d['placed'] = A['placed']
+            except PR.PreparedMissing as ex:
+                raise CompileError(f'C13 {ex}')
             out[a.id] = d
-        return out
+        # rope anchors -> asset pixels, snapped to the real silhouette edge (resolved ONCE, here)
+        self.anchor_px = {}
+        for c in self.plan.connections.items:
+            d = out.get(c.asset)
+            if d is None or d['kind'] == 'plate':
+                continue
+            A = PR.load_asset(d, self.root)
+            if c.a.part in A['parts'] and c.b.part in A['parts']:
+                self.anchor_px[c.id] = (PR.resolve_anchor(A, d, c.a.model_dump()), PR.resolve_anchor(A, d, c.b.model_dump()))
+        return {a.id: out[a.id] for a in self.plan.assets}
 
     def _bake_shot(self, idx, s, a, b, la, lb, trans, assets, total) -> dict:
         fps, W, H = self.fps, self.W, self.H
@@ -311,11 +342,21 @@ class Compiler:
                     pvx.append(q[0])
                     pvy.append(q[1])
                 follows[f.part] = M.pendulum(np.array(pvx), np.array(pvy), fps, Lpx, f.freq_hz, f.zeta, f.max_deg, f.gain).tolist()
+            look = e.look
+            if look is None and asset['kind'] in ('cutout', 'rig'):
+                from .schema import Look
+                look = Look()
             els.append({'id': e.id, 'asset': e.asset, 'depth': e.depth, 'z': e.z, 'flip': e.flip, 'body': asset['body'],
-                        'track': {k: np.round(v, 4).tolist() for k, v in tr.items()}, 'follow': follows})
+                        'track': {k: np.round(v, 4).tolist() for k, v in tr.items()}, 'follow': follows,
+                        'look': look.model_dump() if look else None, 'keep_clear': e.keep_clear, 'step_fps': e.step_fps})
         els.sort(key=lambda x: x['z'])
-        ropes = [c.model_dump() for c in self.plan.connections.items if c.method == 'drawn_per_frame'
-                 and any(x['asset'] == c.asset for x in els)]
+        ropes = []
+        for c in self.plan.connections.items:
+            if c.method == 'drawn_per_frame' and any(x['asset'] == c.asset for x in els):
+                rd = c.model_dump()
+                if c.id in self.anchor_px:
+                    rd['a']['px'], rd['b']['px'] = self.anchor_px[c.id]
+                ropes.append(rd)
         # text
         texts = [self._bake_text(t, s.id, a, b, total) for t in s.text]
         sfx = [{'frame': fo(x.at), 'action': x.action, 'element': x.element, 'cat': x.cat, 'strength': x.strength}
@@ -450,6 +491,33 @@ class Compiler:
         if len(bad):
             self.errors.append(f'C06 more than {cap} text items on screen at frames {int(bad[0])}..{int(bad[-1])}')
 
+    def _check_opening(self, tl):
+        """C12: the first frame is the hook. If the first shot has elements, one of them must be at least half on
+        screen from frame 0 (prototype flaw: 0.8 s of empty sky before the balloon flew in)."""
+        W, H = self.W, self.H
+        s = tl['shots'][0]
+        if not s['elements']:
+            return
+        cam = s['camera']
+        first = None
+        for k in range(min(len(cam['zoom']), s['end'] - s['live'][0])):
+            for e in s['elements']:
+                a = tl['assets'][e['asset']]
+                tr = e['track']
+                Mx = G.camera_matrix(cam, k, e['depth'], W, H, (cam['whipx'][k], cam['whipy'][k])) @ \
+                    G.element_matrix(tr['x'][k], tr['y'][k], tr['scale'][k], tr['rot'][k], e['flip'], *a['size'])
+                pts = G.apply(Mx, G.rect_corners(*a['opaque_bbox']))
+                x0, y0, x1, y1 = pts[:, 0].min(), pts[:, 1].min(), pts[:, 0].max(), pts[:, 1].max()
+                area = max((x1 - x0) * (y1 - y0), 1e-6)
+                vis = max(0, min(x1, W) - max(x0, 0)) * max(0, min(y1, H) - max(y0, 0)) / area
+                if vis >= 0.5:
+                    first = k
+                    break
+            if first is not None:
+                break
+        if first is None or first > 2:
+            self.errors.append(f'C12 {s["id"]}: empty opening: no subject is on screen until frame {first if first is not None else "never"} (the first frame is the hook)')
+
     def _check_body_and_plates(self, tl):
         W, H = self.W, self.H
         for s in tl['shots']:
@@ -482,15 +550,20 @@ class Compiler:
                 cover = max(W / pw, H / ph) * L['overscan']
                 rect = (W / 2 - pw * cover / 2 + L['offset'][0] * W, H / 2 - ph * cover / 2 + L['offset'][1] * H)
                 rect = (rect[0], rect[1], rect[0] + pw * cover, rect[1] + ph * cover)
+                deps = [L['depth']] + ([L['depth'] + L['parallax']['near']] if L.get('parallax') else [])
+                bad = None
                 for k in range(len(cam['zoom'])):
-                    if moving[k]:
+                    if moving[k] or bad is not None:
                         continue
-                    Mc = G.camera_matrix(cam, k, L['depth'], W, H)
-                    inv = np.linalg.inv(Mc)
-                    pts = G.apply(inv, G.rect_corners(0, 0, W, H))
-                    if pts[:, 0].min() < rect[0] - 0.5 or pts[:, 1].min() < rect[1] - 0.5 or pts[:, 0].max() > rect[2] + 0.5 or pts[:, 1].max() > rect[3] + 0.5:
-                        self.errors.append(f'C08 {s["id"]}: camera shows the edge of plate {L["asset"]} at frame {la + k} (raise overscan or calm the move)')
-                        break
+                    for dep in deps:
+                        Mc = G.camera_matrix(cam, k, dep, W, H)
+                        inv = np.linalg.inv(Mc)
+                        pts = G.apply(inv, G.rect_corners(0, 0, W, H))
+                        if pts[:, 0].min() < rect[0] - 0.5 or pts[:, 1].min() < rect[1] - 0.5 or pts[:, 0].max() > rect[2] + 0.5 or pts[:, 1].max() > rect[3] + 0.5:
+                            bad = la + k
+                            break
+                if bad is not None:
+                    self.errors.append(f'C08 {s["id"]}: camera shows the edge of plate {L["asset"]} at frame {bad} (raise overscan or calm the move)')
 
     def _check_text_over_subjects(self, tl):
         """C11: on-screen text never sits on a subject (lolly rule 37: never over faces); checked every 3rd frame."""

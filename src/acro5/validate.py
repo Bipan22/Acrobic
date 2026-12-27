@@ -147,11 +147,14 @@ def _approval_raw(raw, P, root):
 
 
 def _approval(plan: Plan, raw: dict, P: Problems, root: str, check_files: bool):
-    if plan.kind == 'test':
+    if plan.kind == 'test' and not plan.pipeline_test:
         if plan.approval is not None:
             P.add('V18', 'a TEST plan cannot carry an approval (approvals belong to real videos)')
         return
     a = plan.approval
+    if a is None and plan.pipeline_test:
+        P.add('V01', 'real-image pipeline TEST: stills only until lolly says yes to the still (STOP GATE). No video render.')
+        return
     if a is None:
         P.add('V01', 'content video without lolly\'s approval: show her the still, get her yes, then add the approval block. No render.')
         return
@@ -174,16 +177,16 @@ def _test_limits(plan: Plan, P: Problems):
     if not plan.id.startswith('test-'):
         P.add('V18', f'TEST plan id must start with test- (got {plan.id})')
     for a in plan.assets:
-        if a.kind != 'procedural':
-            P.add('V18', f'TEST plan uses image asset {a.id}: tests are shapes/test cards only (no content)')
+        if a.kind != 'procedural' and not plan.pipeline_test:
+            P.add('V18', f'TEST plan uses image asset {a.id}: tests are shapes/test cards only (no content); a real-image pipeline TEST must say pipeline_test')
     for s in plan.shots:
         for L in s.layers:
-            if L.kind == 'plate':
-                P.add('V18', f'{s.id}: TEST plans cannot use plates')
+            if L.kind == 'plate' and not plan.pipeline_test:
+                P.add('V18', f'{s.id}: TEST plans cannot use plates (unless pipeline_test)')
     for i, ln in enumerate(plan.voice.lines):
         if 'test' not in ln.lower():
             P.add('V18', f'voice line {i} of a TEST plan must say "test" (clearly labelled TEST): {ln!r}')
-    if not any('TEST' in t.text for s in plan.shots for t in s.text):
+    if not plan.pipeline_test and not any('TEST' in t.text for s in plan.shots for t in s.text):
         P.add('V18', 'a TEST plan must show the word TEST on screen')
 
 
@@ -205,6 +208,9 @@ def _connections(plan: Plan, P: Problems):
         for end, at in (('a', c.a), ('b', c.b)):
             if at.part not in parts:
                 P.add('V03', f'connection {c.id}: end {end} names unknown part {at.part} of {c.asset}')
+            elif a.kind == 'rig':
+                if not (-0.02 <= at.at[0] <= 1.02 and -0.02 <= at.at[1] <= 1.02):
+                    P.add('V03', f'connection {c.id}: end {end} at {at.at} is outside part {at.part} (rig anchors are fractions of the part\'s own box, 0..1): it would float in the air')
             else:
                 x0, y0, x1, y1 = parts[at.part].rect
                 tol = 0.02
@@ -227,7 +233,42 @@ def _connections(plan: Plan, P: Problems):
                     x0, y0, x1, y1 = pp.rect
                     if not (x0 - 0.02 <= ch.pivot[0] <= x1 + 0.02 and y0 - 0.02 <= ch.pivot[1] <= y1 + 0.02):
                         P.add('V03', f'connection {c.id}: pivot {ch.pivot} is not inside part {pp.id}: the joint would visibly open')
+    for a in plan.assets:
+        if a.kind != 'rig':
+            continue
+        roots = [p.id for p in a.parts if not p.parent]
+        if len(roots) != 1:
+            P.add('V03', f'rig {a.id}: {len(roots)} loose top parts {roots}: a rig has ONE top part and every other part hangs from it (parent), or the pieces float apart')
+        for p in a.parts:
+            src = assets.get(p.src)
+            if src is None:
+                P.add('V13', f'rig {a.id}: part {p.id} uses unknown cut-out {p.src}')
+            elif src.kind != 'cutout':
+                P.add('V13', f'rig {a.id}: part {p.id} src {p.src} is a {src.kind}; rig parts are cut-outs')
+            if p.parent:
+                held = [c for c in con.items if c.asset == a.id and {c.a.part, c.b.part} == {p.parent, p.id}]
+                ropes = [c for c in held if c.method == 'drawn_per_frame']
+                joints = [c for c in held if c.method == 'pivot_joint']
+                if not joints and len(ropes) < 2:
+                    P.add('V03', f'rig {a.id}: part {p.id} hangs from {p.parent} by {len(ropes)} rope(s): a hanging part needs 2+ ropes/chains (one lets it spin) or a pivot joint')
+        # every piece of a rig must be tied into one object through declared connections
+        adj = {p.id: set() for p in a.parts}
+        for c in con.items:
+            if c.asset == a.id and c.method in ('drawn_per_frame', 'pivot_joint') and c.a.part in adj and c.b.part in adj:
+                adj[c.a.part].add(c.b.part)
+                adj[c.b.part].add(c.a.part)
+        seen, todo = set(), [a.parts[0].id]
+        while todo:
+            n = todo.pop()
+            if n not in seen:
+                seen.add(n)
+                todo += list(adj[n])
+        loose = [p.id for p in a.parts if p.id not in seen]
+        if loose:
+            P.add('V03', f'rig {a.id}: parts {loose} are split off with no declared connection to the rest: list the ropes/chains/joints that hold them (refused: it would look like separate pieces)')
     for aid, a in split.items():
+        if a.kind == 'rig':
+            continue
         for p in a.parts:
             if not p.parent:
                 continue
@@ -385,7 +426,7 @@ def _assets(plan: Plan, P: Problems, root: str):
     import numpy as np
     from PIL import Image
     for a in plan.assets:
-        if a.kind == 'procedural':
+        if a.kind in ('procedural', 'rig'):
             continue
         p = os.path.join(root, a.file)
         if not os.path.exists(p):

@@ -1,0 +1,5 @@
+# Models fetched by the GitHub assets job, pinned by URL + sha256 (a mismatch fails the job).
+# rembg models are pinned by rembg 2.0.98 itself (md5 in its session classes) and cached in ~/.cache/acro5-models/rembg.
+DA2S_URL=https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx
+DA2S_SHA256=afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c
+DA2S_LICENCE=Apache-2.0 (Depth-Anything-V2-Small; the Base/Large weights are CC-BY-NC and are NOT used)

@@ -6,9 +6,16 @@
 - Everything becomes premultiplied LINEAR-light float32 RGBA (one working space, audit C4).
 - Parts are cut from the asset by their rects; each part keeps its own alpha.
 - Procedural assets (data/UI graphics and TEST cards only) are drawn as filled rects per part.
+- Real images (key mode flat+model / model) are NOT keyed here: the GitHub `assets` job (tools/assetprep, rembg +
+  un-mixing) writes `<prepared>/<sha256>-<keyhash>.png` (straight RGBA) and the engine only reads it. A missing
+  prepared file is an error, never a silent fallback to the colour key.
+- Rigs: an object made of separate images (envelope + basket). Each part's pixels are its own prepared cut-out,
+  trimmed to its silhouette and placed in the rig's canvas; ropes between parts are drawn per frame by render.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 
 import cv2
@@ -56,11 +63,120 @@ def to_premul_linear(rgba_srgb: np.ndarray) -> np.ndarray:
     return np.dstack([lin * a, a]).astype(np.float32)
 
 
+def key_hash(key: dict) -> str:
+    """Short hash of the key settings: part of a prepared file's name (a changed setting = a new file)."""
+    k = {'mode': str(key.get('mode') or 'flat+model'), 'model': str(key.get('model') or 'birefnet-general-lite'),
+         'bg': str(key.get('bg') or 'auto').upper(), 'choke_px': int(key.get('choke_px', 1)), 'feather_px': float(key.get('feather_px', 1.0))}
+    return hashlib.sha256(json.dumps(k, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def prepared_dir(root: str) -> str:
+    return os.environ.get('ACRO5_PREPARED') or os.path.join(root, 'work', 'prepared')
+
+
+def prepared_path(asset: dict, root: str) -> str:
+    return os.path.join(prepared_dir(root), f"{asset['sha256']}-{key_hash(asset['key'])}.png")
+
+
+def depth_path(asset: dict, root: str) -> str:
+    return os.path.join(prepared_dir(root), f"{asset['sha256']}-depth-da2s.png")
+
+
+class PreparedMissing(FileNotFoundError):
+    pass
+
+
+def load_depth(asset: dict, root: str) -> np.ndarray:
+    """Depth-Anything-V2-Small map made in the GitHub assets job: float32 0 (far) .. 1 (near), image size."""
+    p = depth_path(asset, root)
+    if not os.path.exists(p):
+        raise PreparedMissing(f'asset {asset["id"]}: no depth map {os.path.basename(p)} (the GitHub assets job makes it; a plate with parallax needs it)')
+    d = cv2.imread(p, cv2.IMREAD_UNCHANGED).astype(np.float32) / 65535.0
+    return d
+
+
+def _trim(rgba: np.ndarray, thr=0.02):
+    ys, xs = np.nonzero(rgba[..., 3] > thr)
+    if not len(xs):
+        return rgba
+    return rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+def _compose_rig(asset: dict, root: str) -> dict:
+    cw, ch = asset['canvas']
+    full = np.zeros((ch, cw, 4), np.float32)
+    parts, placed = {}, {}
+    for p in asset['parts']:
+        src = asset['src_assets'][p['id']]
+        img = _trim(load_asset(src, root)['full'])
+        x0, y0, x1, y1 = p['rect'][0] * cw, p['rect'][1] * ch, p['rect'][2] * cw, p['rect'][3] * ch
+        th, tw = img.shape[:2]
+        sc = min((x1 - x0) / tw, (y1 - y0) / th)
+        nw, nh = max(1, int(round(tw * sc))), max(1, int(round(th * sc)))
+        img = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_CUBIC)
+        img[..., :3] = np.minimum(img[..., :3], img[..., 3:4])            # premultiplied stays valid after resampling
+        img = np.clip(img, 0, None)
+        px = int(round((x0 + x1) / 2 - nw / 2))
+        py = int(round({'top': y0, 'bottom': y1 - nh, 'center': (y0 + y1) / 2 - nh / 2}[p.get('align') or 'center']))
+        parts[p['id']] = (img, (px, py))
+        placed[p['id']] = [px, py, px + nw, py + nh]
+        xa, ya, xb, yb = max(px, 0), max(py, 0), min(px + nw, cw), min(py + nh, ch)
+        if xb > xa and yb > ya:
+            s_ = img[ya - py:yb - py, xa - px:xb - px]
+            d = full[ya:yb, xa:xb]
+            d *= (1 - s_[..., 3:4])
+            d += s_
+    return {'full': full, 'parts': parts, 'size': (cw, ch), 'placed': placed}
+
+
+def resolve_anchor(A: dict, asset: dict, at: dict) -> list:
+    """An anchor -> asset pixels. Rig anchors are fractions of the part's placed box; plain-asset anchors are
+    fractions of the asset image. snap slides the point along one axis to the part's real silhouette edge
+    (alpha >= 0.5), so a rope always starts ON the object, never in the air beside it."""
+    pid = at['part']
+    img, (ox, oy) = A['parts'][pid]
+    h, w = img.shape[:2]
+    if asset['kind'] == 'rig':
+        bx0, by0, bx1, by1 = A['placed'][pid]
+        x, y = bx0 + at['at'][0] * (bx1 - bx0), by0 + at['at'][1] * (by1 - by0)
+    else:
+        sw, sh = A['size']
+        x, y = at['at'][0] * sw, at['at'][1] * sh
+    snap = at.get('snap')
+    if snap:
+        al = img[..., 3] >= 0.5
+        lx, ly = int(np.clip(round(x - ox), 0, w - 1)), int(np.clip(round(y - oy), 0, h - 1))
+        if snap in ('top', 'bottom'):
+            col = np.nonzero(al[:, max(lx - 1, 0):lx + 2].any(1))[0]
+            if len(col):
+                ly = int(col.min()) + 1 if snap == 'top' else int(col.max()) - 1
+        else:
+            row = np.nonzero(al[max(ly - 1, 0):ly + 2].any(0))[0]
+            if len(row):
+                lx = int(row.min()) + 1 if snap == 'left' else int(row.max()) - 1
+        if not al[ly, lx]:                      # a corner can sit on a feathered pixel: step onto the nearest solid one
+            r = 16
+            ya, xa = max(ly - r, 0), max(lx - r, 0)
+            win = al[ya:ly + r + 1, xa:lx + r + 1]
+            yy, xx = np.nonzero(win)
+            if len(xx):
+                i = int(np.argmin((yy + ya - ly) ** 2 + (xx + xa - lx) ** 2))
+                ly, lx = int(yy[i] + ya), int(xx[i] + xa)
+        x, y = lx + ox + 0.5, ly + oy + 0.5
+    return [float(x), float(y)]
+
+
 def load_asset(asset: dict, root: str) -> dict:
     """-> {'full': premul linear RGBA, 'parts': {id: (rgba, (x0, y0) px offset in full)}, 'size': (w, h)}"""
-    key = (asset['id'], asset.get('sha256') or repr(asset.get('draw')))
+    key = (asset['id'], asset.get('sha256') or repr(asset.get('draw')) or repr(asset.get('parts')),
+           key_hash(asset['key']) if asset.get('key') else '', prepared_dir(root) if asset.get('key') else '',
+           repr(sorted((k, v.get('sha256')) for k, v in (asset.get('src_assets') or {}).items())))
     if key in _CACHE:
         return _CACHE[key]
+    if asset['kind'] == 'rig':
+        res = _compose_rig(asset, root)
+        _CACHE[key] = res
+        return res
     if asset['kind'] == 'procedural':
         d = asset['draw']
         w, h = d['w'], d['h']
@@ -84,7 +200,14 @@ def load_asset(asset: dict, root: str) -> dict:
         im = Image.open(os.path.join(root, asset['file']))
         if asset['kind'] == 'cutout' and asset.get('key'):
             k = asset['key']
-            rgba = key_flat(np.asarray(im.convert('RGB')), k.get('bg', 'auto'), k.get('choke_px', 1), k.get('feather_px', 1.0))
+            if k.get('mode', 'flat') == 'flat':
+                rgba = key_flat(np.asarray(im.convert('RGB')), k.get('bg', 'auto'), k.get('choke_px', 1), k.get('feather_px', 1.0))
+            else:
+                pp = prepared_path(asset, root)
+                if not os.path.exists(pp):
+                    raise PreparedMissing(f'asset {asset["id"]}: prepared cut-out {os.path.basename(pp)} is missing: the GitHub '
+                                          f'assets job (rembg {k.get("model")} + un-mixing) makes it; never keyed silently here')
+                rgba = np.asarray(Image.open(pp).convert('RGBA'), np.float32) / 255.0
         else:
             rgba = np.asarray(im.convert('RGBA'), np.float32) / 255.0
         out_full = to_premul_linear(rgba)

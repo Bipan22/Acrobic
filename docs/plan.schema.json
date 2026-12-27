@@ -86,7 +86,8 @@
      "enum": [
       "plate",
       "cutout",
-      "procedural"
+      "procedural",
+      "rig"
      ],
      "title": "Kind",
      "type": "string"
@@ -102,6 +103,28 @@
      ],
      "default": null,
      "title": "File"
+    },
+    "canvas": {
+     "anyOf": [
+      {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "integer"
+        }
+       ],
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Canvas"
     },
     "sha256": {
      "anyOf": [
@@ -239,6 +262,24 @@
      ],
      "title": "At",
      "type": "array"
+    },
+    "snap": {
+     "anyOf": [
+      {
+       "enum": [
+        "top",
+        "bottom",
+        "left",
+        "right"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Snap"
     }
    },
    "required": [
@@ -501,6 +542,63 @@
    "title": "Connections",
    "type": "object"
   },
+  "ContactShadow": {
+   "additionalProperties": false,
+   "properties": {
+    "opacity": {
+     "default": 0.45,
+     "exclusiveMinimum": 0,
+     "maximum": 0.9,
+     "title": "Opacity",
+     "type": "number"
+    },
+    "width": {
+     "default": 0.8,
+     "exclusiveMinimum": 0.05,
+     "maximum": 2,
+     "title": "Width",
+     "type": "number"
+    },
+    "height_px": {
+     "default": 26,
+     "exclusiveMinimum": 2,
+     "maximum": 200,
+     "title": "Height Px",
+     "type": "number"
+    },
+    "offset_px": {
+     "default": 4,
+     "maximum": 200,
+     "minimum": -40,
+     "title": "Offset Px",
+     "type": "number"
+    },
+    "blur_px": {
+     "default": 14,
+     "maximum": 80,
+     "minimum": 1,
+     "title": "Blur Px",
+     "type": "number"
+    }
+   },
+   "title": "ContactShadow",
+   "type": "object"
+  },
+  "DepthParallax": {
+   "additionalProperties": false,
+   "description": "Per-pixel parallax from a Depth-Anything-V2-Small depth map made in the GitHub `assets` job: near pixels of\nthe plate move like depth `depth + near`, far pixels like `depth` (camera zoom/pan only; nothing new is painted).",
+   "properties": {
+    "near": {
+     "default": 0.35,
+     "exclusiveMinimum": 0,
+     "maximum": 1.2,
+     "title": "Near",
+     "type": "number"
+    }
+   },
+   "title": "DepthParallax",
+   "type": "object"
+  },
   "Drift": {
    "additionalProperties": false,
    "properties": {
@@ -620,6 +718,36 @@
      },
      "title": "Follow",
      "type": "array"
+    },
+    "look": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Look"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "keep_clear": {
+     "default": false,
+     "title": "Keep Clear",
+     "type": "boolean"
+    },
+    "step_fps": {
+     "anyOf": [
+      {
+       "maximum": 24,
+       "minimum": 6,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Step Fps"
     }
    },
    "required": [
@@ -875,12 +1003,68 @@
    "title": "HazeLayer",
    "type": "object"
   },
-  "KeySpec": {
+  "KeyLight": {
    "additionalProperties": false,
    "properties": {
+    "dir_deg": {
+     "default": -60.0,
+     "maximum": 180,
+     "minimum": -180,
+     "title": "Dir Deg",
+     "type": "number"
+    },
+    "color": {
+     "default": "#FFF4E6",
+     "title": "Color",
+     "type": "string"
+    },
+    "strength": {
+     "default": 0.25,
+     "maximum": 1,
+     "minimum": 0,
+     "title": "Strength",
+     "type": "number"
+    },
+    "rim": {
+     "default": 0.35,
+     "maximum": 1.5,
+     "minimum": 0,
+     "title": "Rim",
+     "type": "number"
+    },
+    "rim_px": {
+     "default": 3.0,
+     "maximum": 12,
+     "minimum": 0.5,
+     "title": "Rim Px",
+     "type": "number"
+    }
+   },
+   "title": "KeyLight",
+   "type": "object"
+  },
+  "KeySpec": {
+   "additionalProperties": false,
+   "description": "How a cut-out generated on a flat plain background becomes transparent.\nflat       : colour key only (engine, milliseconds; fine for simple solid shapes and tests)\nflat+model : GitHub `assets` job: a matting model (rembg) finds the object body, the flat key gives the exact edge\n             and the see-through holes, then the known background colour is UN-MIXED out of every edge pixel\n             (despill + de-halo). The default for real images.\nmodel      : model matte only (objects whose colours touch the background colour).",
+   "properties": {
     "mode": {
-     "const": "flat",
+     "default": "flat+model",
+     "enum": [
+      "flat",
+      "flat+model",
+      "model"
+     ],
      "title": "Mode",
+     "type": "string"
+    },
+    "model": {
+     "default": "birefnet-general-lite",
+     "enum": [
+      "birefnet-general-lite",
+      "u2net",
+      "isnet-general-use"
+     ],
+     "title": "Model",
      "type": "string"
     },
     "bg": {
@@ -903,10 +1087,64 @@
      "type": "number"
     }
    },
-   "required": [
-    "mode"
-   ],
    "title": "KeySpec",
+   "type": "object"
+  },
+  "Look": {
+   "additionalProperties": false,
+   "description": "Lights a cut-out INTO its plate (engine, every frame): colour/exposure match to the plate behind it, a key\nlight from the plate's light direction with a rim, light wrap (the plate's light bleeding over the edge), and\nan optional contact shadow on the ground. Defaults apply to every image cut-out.",
+   "properties": {
+    "match": {
+     "default": 0.3,
+     "maximum": 1,
+     "minimum": 0,
+     "title": "Match",
+     "type": "number"
+    },
+    "key": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/KeyLight"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": {
+      "dir_deg": -60.0,
+      "color": "#FFF4E6",
+      "strength": 0.25,
+      "rim": 0.35,
+      "rim_px": 3.0
+     }
+    },
+    "wrap": {
+     "default": 0.35,
+     "maximum": 1,
+     "minimum": 0,
+     "title": "Wrap",
+     "type": "number"
+    },
+    "wrap_px": {
+     "default": 10,
+     "maximum": 60,
+     "minimum": 1,
+     "title": "Wrap Px",
+     "type": "number"
+    },
+    "shadow": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ContactShadow"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "title": "Look",
    "type": "object"
   },
   "Move": {
@@ -1032,6 +1270,28 @@
      ],
      "default": null,
      "title": "Pivot"
+    },
+    "src": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Src"
+    },
+    "align": {
+     "default": "center",
+     "enum": [
+      "center",
+      "top",
+      "bottom"
+     ],
+     "title": "Align",
+     "type": "string"
     }
    },
    "required": [
@@ -1130,6 +1390,20 @@
      ],
      "title": "Drift Px S",
      "type": "array"
+    },
+    "step_fps": {
+     "anyOf": [
+      {
+       "maximum": 24,
+       "minimum": 6,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Step Fps"
     }
    },
    "required": [
@@ -1187,6 +1461,17 @@
      ],
      "title": "Offset",
      "type": "array"
+    },
+    "parallax": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/DepthParallax"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
     }
    },
    "required": [
@@ -1972,6 +2257,19 @@
     }
    ],
    "default": null
+  },
+  "pipeline_test": {
+   "anyOf": [
+    {
+     "minLength": 12,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Pipeline Test"
   },
   "voice": {
    "$ref": "#/$defs/Voice"

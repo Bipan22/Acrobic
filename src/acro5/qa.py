@@ -140,6 +140,14 @@ def run(tl_path: str, final: str, out_dir: str, root: str, sound_json: str | Non
         worst = max(worst, float(green.mean()))
     rep['max_chroma_green_fraction'] = round(worst, 4)
     chk['no_green_screen_frames'] = worst < 0.2
+    # similarity gate: the decoded frames must not look like any other video in the repo (perceptual hash)
+    from . import lint as LN
+    idx = LN.similarity_index(root, os.path.join(root, 'videos', tl['plan_id']))
+    alike = {f: LN.similar(LN.phash(im), idx) for f, im in dec2.items()}
+    alike = {f: h for f, h in alike.items() if h}
+    rep['similar_to_other_videos'] = {str(f): h for f, h in alike.items()}
+    rep['similarity_index_size'] = len(idx)
+    chk['not_like_other_videos'] = not alike
     # audio
     a = ENC.probe_audio(final)
     rep['audio'] = a

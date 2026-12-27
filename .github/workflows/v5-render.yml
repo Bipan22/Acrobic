@@ -21,6 +21,7 @@ permissions: {contents: read}
 concurrency: {group: 'v5-render-${{ inputs.plan || github.sha }}', cancel-in-progress: false}
 env:
   PYTHONUNBUFFERED: '1'
+  ACRO5_PREPARED: ${{ github.workspace }}/work/prepared   # cut-outs + depth maps made by the assets job
 
 jobs:
   validate:
@@ -36,6 +37,8 @@ jobs:
       kind: ${{ steps.v.outputs.kind }}
       id: ${{ steps.v.outputs.id }}
       needs_sfx: ${{ steps.v.outputs.needs_sfx }}
+      needs_prep: ${{ steps.v.outputs.needs_prep }}
+      models: ${{ steps.v.outputs.models }}
       label: ${{ steps.v.outputs.label }}
     steps:
       - run: echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
@@ -103,6 +106,10 @@ jobs:
           sfx = any(s.get('sfx') for s in p['shots']) or bool(p.get('ambience'))
           print(f"kind={p['kind']}"); print(f"id={p['id']}"); print(f"needs_sfx={'true' if sfx else 'false'}")
           print(f"label={'TEST-' if p['kind'] == 'test' else ''}{p['id']}")
+          cut = [a for a in p.get('assets', []) if a.get('kind') == 'cutout' and a.get('key') and (a['key'].get('mode') or 'flat+model') != 'flat']
+          par = [L for s in p['shots'] for L in s['layers'] if L.get('kind') == 'plate' and L.get('parallax')]
+          models = sorted({a['key'].get('model') or 'birefnet-general-lite' for a in cut} | ({'da2s'} if par else set()))
+          print(f"needs_prep={'true' if (cut or par) else 'false'}"); print(f"models={'-'.join(models) or 'none'}")
           PY
       - if: always()
         run: python3 -c "import json,os,time;json.dump({'job':'validate','setup_s':0,'total_s':round(time.time()-float(os.environ['T0']),1)},open('timing-validate.json','w'))"
@@ -166,8 +173,60 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with: {name: timing-prepare, path: timing-prepare.json, retention-days: 7}
 
+  assets:
+    # Cut-outs (rembg matte + flat key + background un-mixing = despill/de-halo) and Depth-Anything-V2-Small depth
+    # maps, on CPU, in their own pinned env. Hark commits RAW images only. Cached by image sha256 + code + locks.
+    needs: validate
+    if: needs.validate.outputs.needs_prep == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env: {PLAN: '${{ needs.validate.outputs.plan }}'}
+    steps:
+      - run: echo "T0=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with: {python-version: '3.12'}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951   # v10.4.2
+        with: {enable-cache: true, cache-dependency-glob: tools/assetprep/uv.lock}
+      - name: asset-prep env (own lockfile, never mixed with the engine pins)
+        run: timeout 600 uv sync --frozen --project tools/assetprep
+      - id: k
+        run: echo "code=${{ hashFiles('tools/assetprep/prep_assets.py', 'src/acro5/prep.py', 'tools/assetprep/uv.lock', 'tools/assetprep/models.lock') }}" >> "$GITHUB_OUTPUT"
+      - name: model cache (rembg + Depth-Anything-V2-Small, pinned)
+        id: mc
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: ~/.cache/acro5-models
+          key: acro5-models-v1-${{ hashFiles('tools/assetprep/models.lock', 'tools/assetprep/uv.lock') }}-${{ needs.validate.outputs.models }}
+          restore-keys: acro5-models-v1-${{ hashFiles('tools/assetprep/models.lock', 'tools/assetprep/uv.lock') }}-
+      - name: prepared-file cache (per image sha256; earlier runs' files are reused)
+        id: pc
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: work/prepared
+          key: prepared-v1-${{ steps.k.outputs.code }}-${{ hashFiles(needs.validate.outputs.plan) }}
+          restore-keys: prepared-v1-${{ steps.k.outputs.code }}-
+      - run: |
+          [ "${{ steps.mc.outputs.cache-hit }}" = "true" ] && echo "::notice title=cache::models HIT" || echo "::warning title=cache::models MISS (${{ needs.validate.outputs.models }}) - downloading pinned models once"
+          [ "${{ steps.pc.outputs.cache-hit }}" = "true" ] && echo "::notice title=cache::prepared files HIT" || echo "::notice title=cache::prepared files partial/none - making the missing ones"
+      - name: cut-outs + depth maps
+        run: |
+          export ACRO5_MODELS="$HOME/.cache/acro5-models"
+          timeout 1500 tools/assetprep/.venv/bin/python tools/assetprep/prep_assets.py "$PLAN" --out work/prepared --previews work/previews --report work/prep_report.json
+          echo "{\"job\": \"assets\", \"total_s\": $(( $(date +%s) - T0 ))}" > work/timing-assets.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: prepared
+          retention-days: 3
+          path: |
+            work/prepared/
+            work/previews/
+            work/prep_report.json
+            work/timing-assets.json
+
   compile:
-    needs: [validate, prepare]
+    needs: [validate, prepare, assets]
+    if: always() && needs.validate.result == 'success' && needs.prepare.result == 'success' && (needs.assets.result == 'success' || needs.assets.result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env: {PLAN: '${{ needs.validate.outputs.plan }}'}
@@ -179,6 +238,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
       - uses: ./.github/actions/env
         with: {python-version: '${{ needs.prepare.outputs.pyver }}', venv-key: '${{ needs.prepare.outputs.venv_key }}', ffmpeg-key: '${{ needs.prepare.outputs.ff_key }}'}
+      - if: needs.validate.outputs.needs_prep == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with: {name: prepared, path: work}
       - run: echo "T_READY=$(date +%s.%N)" >> "$GITHUB_ENV"
       - name: whisper model cache
         id: wc
@@ -194,7 +256,16 @@ jobs:
       - name: approval stills (stills mode only, no video)
         if: needs.validate.outputs.mode == 'stills'
         run: python -m acro5.work stills --timeline work/timeline.json --frames "${{ needs.validate.outputs.stills }}" --out stills
-      - if: needs.validate.outputs.mode == 'stills'
+      - name: still-lint + contact sheet (measured on the stills; short summary for Hark)
+        if: needs.validate.outputs.mode == 'stills'
+        run: python -m acro5.lint --timeline work/timeline.json --stills stills --out stills/lint --plan "$PLAN" --previews work/previews --prep-report work/prep_report.json
+      - if: always() && needs.validate.outputs.mode == 'stills'
+        run: |
+          mkdir -p stills/prep
+          cp -r work/previews stills/prep/ 2>/dev/null || true
+          cp work/prep_report.json stills/prep/ 2>/dev/null || true
+          cp work/timeline.json stills/ 2>/dev/null || true
+      - if: always() && needs.validate.outputs.mode == 'stills'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with: {name: '${{ needs.validate.outputs.label }}-stills', path: stills/, retention-days: 14}
       - id: m
@@ -225,10 +296,11 @@ jobs:
             work/voice/words.json
             work/timing-compile.json
             work/fonts/
+            work/prepared/
 
   render:
     needs: [validate, prepare, compile]
-    if: needs.validate.outputs.mode == 'video'
+    if: ${{ !cancelled() && needs.compile.result == 'success' && needs.validate.outputs.mode == 'video' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -251,7 +323,7 @@ jobs:
 
   assemble:
     needs: [validate, prepare, compile, render]
-    if: needs.validate.outputs.mode == 'video'
+    if: ${{ !cancelled() && needs.render.result == 'success' && needs.validate.outputs.mode == 'video' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -275,7 +347,7 @@ jobs:
 
   qa:
     needs: [validate, prepare, compile, assemble]
-    if: needs.validate.outputs.mode == 'video'
+    if: ${{ !cancelled() && needs.assemble.result == 'success' && needs.validate.outputs.mode == 'video' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

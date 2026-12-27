@@ -151,7 +151,8 @@ def stills(tl_path: str, root: str, frames: str, out_dir: str) -> list:
         for s in _TL['shots']:
             fs.add((s['start'] + s['end']) // 2)
             for t in s['text']:
-                fs.add(min(t['at'] + int(t['enter_s'] * _TL['fps']) + 2, t['until'] - 1))
+                full_in = t['at'] + math.ceil(((len(t['words']) - 1) * t['stagger_s'] + t['enter_s']) * _TL['fps']) + 2
+                fs.add(min(full_in, t['until'] - 1 - math.ceil(t['exit_s'] * _TL['fps'])))
         fl = sorted(fs)
     else:
         fl = [int(x) for x in frames.split(',') if x.strip()]
