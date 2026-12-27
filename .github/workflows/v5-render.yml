@@ -1,8 +1,14 @@
 name: v5 Render
 # validate (the approval lock) -> prepare (pinned env, loud caches) -> compile ONCE (voice, word timing,
 # timeline, matrix, sound) -> render (matrix of contiguous GOP-aligned ranges) -> assemble -> QA.
-# Only manual dispatch on branch v5. A real video renders only if its plan carries lolly's approval of a still.
+# Started on branch v5 only, two ways: (1) commit a render request file render-requests/<name>.json
+# ({"plan": ..., "mode": "video"|"stills", "min_runners", "max_runners", "target_s", "stills"}) - GitHub only
+# allows dispatching workflows that exist on the default branch, and main must not be touched; (2) manual
+# dispatch once the workflow is registered. A real video renders only with lolly's approval of a still.
 on:
+  push:
+    branches: [v5]
+    paths: ['render-requests/*.json']
   workflow_dispatch:
     inputs:
       plan: {description: 'plan path (videos/<id>/plan.json)', required: true, default: videos/test-smoke/plan.json}
@@ -12,9 +18,8 @@ on:
       min_runners: {description: 'lower bound (raise to prove the matrix on a small plan)', required: false, default: '1'}
       target_s: {description: 'target render seconds per runner (sets R from measured cost)', required: false, default: '60'}
 permissions: {contents: read}
-concurrency: {group: 'v5-render-${{ inputs.plan }}', cancel-in-progress: false}
+concurrency: {group: 'v5-render-${{ inputs.plan || github.sha }}', cancel-in-progress: false}
 env:
-  PLAN: ${{ inputs.plan }}
   PYTHONUNBUFFERED: '1'
 
 jobs:
@@ -22,6 +27,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
+      plan: ${{ steps.r.outputs.plan }}
+      mode: ${{ steps.r.outputs.mode }}
+      min_runners: ${{ steps.r.outputs.min_runners }}
+      max_runners: ${{ steps.r.outputs.max_runners }}
+      target_s: ${{ steps.r.outputs.target_s }}
+      stills: ${{ steps.r.outputs.stills }}
       kind: ${{ steps.v.outputs.kind }}
       id: ${{ steps.v.outputs.id }}
       needs_sfx: ${{ steps.v.outputs.needs_sfx }}
@@ -34,12 +45,46 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951   # v10.4.2
         with: {enable-cache: true, cache-dependency-glob: uv.lock}
       - run: timeout 300 uv sync --frozen --no-dev
+      - id: r
+        name: resolve the request (dispatch inputs, or the render-request file this push added/changed)
+        env:
+          EVENT: ${{ github.event_name }}
+          COMMITS: ${{ toJSON(github.event.commits) }}
+          IN_PLAN: ${{ inputs.plan }}
+          IN_MODE: ${{ inputs.mode }}
+          IN_MIN: ${{ inputs.min_runners }}
+          IN_MAX: ${{ inputs.max_runners }}
+          IN_TARGET: ${{ inputs.target_s }}
+          IN_STILLS: ${{ inputs.stills }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, sys
+          if os.environ['EVENT'] == 'push':
+              files = []
+              for c in json.loads(os.environ.get('COMMITS') or '[]') or []:
+                  files += [f for f in c.get('added', []) + c.get('modified', []) if f.startswith('render-requests/') and f.endswith('.json')]
+              files = sorted(set(f for f in files if os.path.exists(f)))
+              if len(files) != 1:
+                  print(f'::error title=request::expected exactly one changed render request, got {files}', file=sys.stderr); sys.exit(1)
+              r = json.load(open(files[0]))
+          else:
+              r = {'plan': os.environ['IN_PLAN'], 'mode': os.environ['IN_MODE'], 'min_runners': os.environ['IN_MIN'],
+                   'max_runners': os.environ['IN_MAX'], 'target_s': os.environ['IN_TARGET'], 'stills': os.environ['IN_STILLS']}
+          out = {'plan': r['plan'], 'mode': r.get('mode') or 'video', 'min_runners': int(r.get('min_runners') or 1),
+                 'max_runners': min(int(r.get('max_runners') or 8), 19), 'target_s': float(r.get('target_s') or 60),
+                 'stills': r.get('stills') or 'auto'}
+          if out['mode'] not in ('video', 'stills'):
+              print('::error::mode must be video or stills', file=sys.stderr); sys.exit(1)
+          for k, v in out.items():
+              print(f'{k}={v}')
+          print(json.dumps(out), file=sys.stderr)
+          PY
       - id: v
         name: approval lock + rules (fails the run on any problem)
-        env: {PYTHONPATH: src, ACRO5_ROOT: '${{ github.workspace }}'}
+        env: {PYTHONPATH: src, ACRO5_ROOT: '${{ github.workspace }}', PLAN: '${{ steps.r.outputs.plan }}'}
         run: |
           test -f "$PLAN" || { echo "::error title=plan::$PLAN not found"; exit 1; }
-          EXTRA=""; [ "${{ inputs.mode }}" = "stills" ] && EXTRA="--stills-only"
+          EXTRA=""; [ "${{ steps.r.outputs.mode }}" = "stills" ] && EXTRA="--stills-only"
           .venv/bin/python -m acro5.validate "$PLAN" --json validate.json $EXTRA
           .venv/bin/python - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
@@ -114,6 +159,7 @@ jobs:
     needs: [validate, prepare]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env: {PLAN: '${{ needs.validate.outputs.plan }}'}
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
       runners: ${{ steps.m.outputs.runners }}
@@ -133,24 +179,24 @@ jobs:
       - name: compile the timeline once (timing checks run here)
         run: python -m acro5.compile "$PLAN" --words work/voice/words.json --out work/timeline.json --ffmpeg-version "$($FFMPEG -version | head -1)"
       - name: approval stills (stills mode only, no video)
-        if: inputs.mode == 'stills'
-        run: python -m acro5.work stills --timeline work/timeline.json --frames "${{ inputs.stills }}" --out stills
-      - if: inputs.mode == 'stills'
+        if: needs.validate.outputs.mode == 'stills'
+        run: python -m acro5.work stills --timeline work/timeline.json --frames "${{ needs.validate.outputs.stills }}" --out stills
+      - if: needs.validate.outputs.mode == 'stills'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with: {name: '${{ needs.validate.outputs.label }}-stills', path: stills/, retention-days: 14}
       - id: m
-        if: inputs.mode == 'video'
+        if: needs.validate.outputs.mode == 'video'
         name: matrix from measured cost
-        run: python -m acro5.work matrix --timeline work/timeline.json --max-runners "${{ inputs.max_runners }}" --min-runners "${{ inputs.min_runners }}" --target-s "${{ inputs.target_s }}" --procs 4 --out work/matrix.json
+        run: python -m acro5.work matrix --timeline work/timeline.json --max-runners "${{ needs.validate.outputs.max_runners }}" --min-runners "${{ needs.validate.outputs.min_runners }}" --target-s "${{ needs.validate.outputs.target_s }}" --procs 4 --out work/matrix.json
       - name: sound library (Sonniss one-shots, Actions cache only)
-        if: inputs.mode == 'video' && needs.validate.outputs.needs_sfx == 'true'
+        if: needs.validate.outputs.mode == 'video' && needs.validate.outputs.needs_sfx == 'true'
         id: sl
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
         with: {path: sfxlib, key: sfxlib-v1-x, restore-keys: sfxlib-v1-, fail-on-cache-miss: true}
-      - if: inputs.mode == 'video' && needs.validate.outputs.needs_sfx == 'true'
+      - if: needs.validate.outputs.mode == 'video' && needs.validate.outputs.needs_sfx == 'true'
         run: 'echo "::notice title=cache::sound library restored (${{ steps.sl.outputs.cache-matched-key }}): $(python -c "import json;print(len(json.load(open(\"sfxlib/index.json\"))[\"items\"]))") recordings"'
       - name: sound mix + master (-14 LUFS, -1 dBTP measured on the AAC)
-        if: inputs.mode == 'video'
+        if: needs.validate.outputs.mode == 'video'
         run: python -m acro5.sound --timeline work/timeline.json --vo work/voice/vo.wav --lib sfxlib --out work/audio.m4a
       - run: python -c "import json,os,time;t=time.time();json.dump({'job':'compile','setup_s':round(float(os.environ['T_READY'])-float(os.environ['T0']),1),'total_s':round(t-float(os.environ['T0']),1)},open('work/timing-compile.json','w'))"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
@@ -167,8 +213,8 @@ jobs:
             work/timing-compile.json
 
   render:
-    needs: [prepare, compile]
-    if: inputs.mode == 'video'
+    needs: [validate, prepare, compile]
+    if: needs.validate.outputs.mode == 'video'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -191,7 +237,7 @@ jobs:
 
   assemble:
     needs: [validate, prepare, compile, render]
-    if: inputs.mode == 'video'
+    if: needs.validate.outputs.mode == 'video'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -215,7 +261,7 @@ jobs:
 
   qa:
     needs: [validate, prepare, compile, assemble]
-    if: inputs.mode == 'video'
+    if: needs.validate.outputs.mode == 'video'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
