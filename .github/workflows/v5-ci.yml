@@ -1,0 +1,43 @@
+name: v5 CI
+# Unit tests (validator, springs, colour round trip with the pinned ffmpeg, frame counting) + validation of
+# every plan in videos/. Runs on every push to v5. Never touches main.
+on:
+  push:
+    branches: [v5]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: 'v5-ci-${{ github.ref }}', cancel-in-progress: true}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with: {python-version: '3.12'}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951   # v10.4.2
+        with: {enable-cache: true, cache-dependency-glob: uv.lock}
+      - name: install (locked; fails if uv.lock is stale)
+        run: timeout 300 uv sync --frozen --group dev
+      - id: ffk
+        run: echo "key=ffmpeg-$(grep ^SHA256= tools/ffmpeg.lock | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+      - id: ffc
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with: {path: tools/ffmpeg-bin, key: '${{ steps.ffk.outputs.key }}'}
+      - name: pinned ffmpeg
+        run: |
+          [ "${{ steps.ffc.outputs.cache-hit }}" = "true" ] && echo "::notice title=cache::ffmpeg cache HIT" || echo "::warning title=cache::ffmpeg cache MISS - downloading the pinned build"
+          tools/get-ffmpeg.sh
+      - name: unit tests
+        env:
+          FFMPEG: ${{ github.workspace }}/tools/ffmpeg-bin/ffmpeg
+          FFPROBE: ${{ github.workspace }}/tools/ffmpeg-bin/ffprobe
+          ACRO5_ROOT: ${{ github.workspace }}
+        run: uv run --frozen --no-sync python -m pytest -q -ra --junitxml=pytest.xml
+      - name: validate every plan in videos/
+        env: {PYTHONPATH: src, ACRO5_ROOT: '${{ github.workspace }}'}
+        run: |
+          for p in videos/*/plan.json; do .venv/bin/python -m acro5.validate "$p"; done
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with: {name: pytest-report, path: pytest.xml, retention-days: 7, if-no-files-found: ignore}

@@ -1,0 +1,387 @@
+{
+ "schema": "acrobic.plan/5",
+ "id": "test-smoke",
+ "kind": "test",
+ "format": "shorts",
+ "seed": 20261227,
+ "voice": {
+  "engine": "edge-tts",
+  "voice": "en-US-AndrewNeural",
+  "rate": "+4%",
+  "lines": [
+   "This is a test of the render system.",
+   "Test card two: the block drops and the ropes hold."
+  ],
+  "lead_s": 0.0,
+  "gap_s": 0.35,
+  "tail_s": 0.6
+ },
+ "assets": [
+  {
+   "id": "rig",
+   "kind": "procedural",
+   "source": "procedural",
+   "licence": "drawn by code (TEST shapes)",
+   "draw": {
+    "kind": "rect",
+    "w": 400,
+    "h": 520,
+    "color": "#3A6BFF",
+    "colors": [
+     "#3A6BFF",
+     "#E8E8E8"
+    ]
+   },
+   "parts": [
+    {
+     "id": "top",
+     "rect": [
+      0.0,
+      0.0,
+      1.0,
+      0.55
+     ]
+    },
+    {
+     "id": "low",
+     "rect": [
+      0.25,
+      0.78,
+      0.75,
+      1.0
+     ],
+     "parent": "top",
+     "pivot": [
+      0.5,
+      0.55
+     ]
+    }
+   ]
+  }
+ ],
+ "connections": {
+  "checked_by": "hark",
+  "items": [
+   {
+    "id": "rope-left",
+    "kind": "rope",
+    "asset": "rig",
+    "a": {
+     "part": "top",
+     "at": [
+      0.12,
+      0.55
+     ]
+    },
+    "b": {
+     "part": "low",
+     "at": [
+      0.27,
+      0.78
+     ]
+    },
+    "method": "drawn_per_frame",
+    "how": "drawn every frame from the top block's lower-left corner to the low block's top-left corner, so it stretches and swings with both and never detaches",
+    "style": {
+     "width_px": 5,
+     "color": "#F4EEE3",
+     "slack": 0.03
+    }
+   },
+   {
+    "id": "rope-right",
+    "kind": "rope",
+    "asset": "rig",
+    "a": {
+     "part": "top",
+     "at": [
+      0.88,
+      0.55
+     ]
+    },
+    "b": {
+     "part": "low",
+     "at": [
+      0.73,
+      0.78
+     ]
+    },
+    "method": "drawn_per_frame",
+    "how": "drawn every frame from the top block's lower-right corner to the low block's top-right corner, so it stretches and swings with both and never detaches",
+    "style": {
+     "width_px": 5,
+     "color": "#F4EEE3",
+     "slack": 0.03
+    }
+   }
+  ]
+ },
+ "ambience": {
+  "cat": "room_amb",
+  "under_voice_db": 24
+ },
+ "grain": 0.012,
+ "shots": [
+  {
+   "id": "s1-card",
+   "purpose": "TEST card one: a two-part block rig swings in from the right with anticipation, overshoot and a hanging part that follows through",
+   "start": "0f",
+   "end": "w:8",
+   "layers": [
+    {
+     "kind": "testcard",
+     "depth": 0.3
+    },
+    {
+     "kind": "particles",
+     "count": 60,
+     "color": "#DDEBFF",
+     "size_px": [
+      1.5,
+      3.5
+     ],
+     "opacity": [
+      0.15,
+      0.45
+     ],
+     "depth": [
+      0.5,
+      1.5
+     ],
+     "drift_px_s": [
+      0,
+      -14
+     ]
+    }
+   ],
+   "elements": [
+    {
+     "id": "rig1",
+     "asset": "rig",
+     "at": [
+      0.5,
+      0.36
+     ],
+     "height": 0.26,
+     "depth": 1.0,
+     "motion": [
+      {
+       "kind": "enter",
+       "at": "0f",
+       "from": [
+        1.45,
+        0.36
+       ],
+       "anticipation": 0.12,
+       "ant_s": 0.18,
+       "zeta": 0.55,
+       "freq_hz": 0.7
+      },
+      {
+       "kind": "bob",
+       "amp": [
+        0.0,
+        0.004
+       ],
+       "hz": 0.35
+      }
+     ],
+     "follow": [
+      {
+       "part": "low",
+       "freq_hz": 0.9,
+       "zeta": 0.22,
+       "max_deg": 8
+      }
+     ]
+    }
+   ],
+   "camera": {
+    "keys": [
+     {
+      "at": "0f",
+      "zoom": 1.0
+     },
+     {
+      "at": "w:7",
+      "zoom": 1.08,
+      "curve": "enter"
+     }
+    ],
+    "drift": {
+     "amp_px": 4,
+     "hz": 0.35
+    }
+   },
+   "light": [
+    {
+     "kind": "pool",
+     "center": [
+      0.5,
+      0.4
+     ],
+     "radius": [
+      0.75,
+      0.6
+     ],
+     "strength": 0.3
+    }
+   ],
+   "text": [
+    {
+     "role": "headline",
+     "text": "This is a TEST",
+     "keyword": "TEST",
+     "at": "w:0",
+     "zone": [
+      0.08,
+      0.62,
+      0.92,
+      0.76
+     ],
+     "entrance": "blur_rise"
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "s2-drop",
+   "purpose": "TEST card two after a whip: the block rig drops in from the top, lands with a small shake, ropes hold the hanging part",
+   "start": "prev.end",
+   "end": "end",
+   "transition_in": {
+    "kind": "whip",
+    "frames": 16,
+    "dir": "left",
+    "peak_px": 260,
+    "shutter": 0.75,
+    "cause": "the camera whips to the second test card"
+   },
+   "layers": [
+    {
+     "kind": "gradient",
+     "depth": 0.1,
+     "stops": [
+      [
+       0.0,
+       "#0E2233"
+      ],
+      [
+       0.6,
+       "#163A55"
+      ],
+      [
+       1.0,
+       "#061019"
+      ]
+     ]
+    },
+    {
+     "kind": "testcard",
+     "depth": 0.25
+    },
+    {
+     "kind": "haze",
+     "depth": 0.5,
+     "y": 0.92,
+     "height": 0.25,
+     "color": "#9CC7E6",
+     "opacity": 0.12
+    }
+   ],
+   "elements": [
+    {
+     "id": "rig2",
+     "asset": "rig",
+     "at": [
+      0.5,
+      0.38
+     ],
+     "height": 0.24,
+     "depth": 1.0,
+     "motion": [
+      {
+       "kind": "enter",
+       "at": "w:12",
+       "from": [
+        0.5,
+        -0.35
+       ],
+       "anticipation": 0.0,
+       "zeta": 0.6,
+       "freq_hz": 1.1
+      }
+     ],
+     "follow": [
+      {
+       "part": "low",
+       "freq_hz": 1.0,
+       "zeta": 0.25,
+       "max_deg": 8
+      }
+     ]
+    }
+   ],
+   "camera": {
+    "keys": [
+     {
+      "at": "prev.end",
+      "zoom": 1.04
+     },
+     {
+      "at": "w:17",
+      "zoom": 1.0,
+      "curve": "enter"
+     }
+    ],
+    "drift": {
+     "amp_px": 4,
+     "hz": 0.3
+    },
+    "shake": [
+     {
+      "at": "w:13",
+      "amp_px": 14,
+      "hz": 11,
+      "decay_s": 0.35
+     }
+    ]
+   },
+   "text": [
+    {
+     "role": "label",
+     "text": "TEST CARD TWO",
+     "at": "w:8",
+     "until": "w:16",
+     "zone": [
+      0.08,
+      0.8,
+      0.92,
+      0.86
+     ]
+    },
+    {
+     "role": "headline",
+     "text": "the ropes HOLD",
+     "keyword": "HOLD",
+     "at": "w:15",
+     "zone": [
+      0.08,
+      0.64,
+      0.92,
+      0.78
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "at": "w:13",
+     "action": "the block lands",
+     "element": "rig2",
+     "cat": "impact_light",
+     "strength": 0.5
+    }
+   ]
+  }
+ ]
+}
